@@ -65,7 +65,12 @@ class HyperpikApp extends StatelessWidget {
           systemNavigationBarColor: Hp.page(context),
           systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         );
-        final app = AnnotatedRegion<SystemUiOverlayStyle>(value: bars, child: Stack(children: [if (child != null) child, const CartDock()]));
+        // Android 15 draws every app edge to edge, under the camera cutout, the status bar and the gesture bar. One safe area
+        // here keeps every screen, dialog and sheet clear of them; the bands behind the bars take the page colour.
+        final app = AnnotatedRegion<SystemUiOverlayStyle>(
+          value: bars,
+          child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor, child: SafeArea(child: Stack(children: [if (child != null) child, const CartDock()]))),
+        );
         if (!kPreviewFrame) return app;
         // Development only (--dart-define=PREVIEW_FRAME=true): show a phone-width column on a wide desktop browser tab, with
         // MediaQuery saying so, so the web build can be compared side by side with the website's mobile view.
