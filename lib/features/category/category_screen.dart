@@ -23,11 +23,19 @@ Color categoryColor(Category c) {
 
 /// The height a [CategoryTile] needs in a grid row: the icon, and up to two lines of label, which grow with the phone's
 /// text size.
-double categoryTileExtent(BuildContext context, {double inset = 32, int columns = 4, double spacing = 10}) {
-  final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+double categoryTileExtent(BuildContext context, {double inset = 32, int columns = 3, double spacing = 12}) {
   final width = (MediaQuery.sizeOf(context).width - inset - spacing * (columns - 1)) / columns;
-  return width + 6 + 2 * 16 * scale + 2;
+  // A 4:5 card, a little taller when the phone's text is large so two lines of name still fit above the photo.
+  final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+  return width * 1.25 + (scale - 1) * 30;
 }
+
+/// The promo-card colours: Hyperpik yellow with deep purple text (the same as the website's category cards).
+const categoryCardYellow = Color(0xFFF5B301);
+const categoryCardInk = Color(0xFF1F0B5C);
+
+/// A card has room for about two short lines: a long name keeps its first part ("Supermarkets & general stores" → "Supermarkets").
+String categoryCardLabel(String label) => label.length > 20 && label.contains(' & ') ? label.split(' & ').first : label;
 
 /// Categories with a real photo tile in assets/categories (the same photos as the website; sources listed in the
 /// website's public/images/categories/SOURCES.txt). Any other category falls back to its icon.
@@ -36,7 +44,7 @@ const categoryPhotos = {
   'toys_baby', 'beauty_care', 'mobile_accessories', 'gifts_flowers', 'sports_fitness', 'fish_seafood', 'fruits_veg', 'dairy', 'jewellery', 'furniture',
 };
 
-/// A category as the design shows it: a square photo with its name under it.
+/// A category as a yellow promo card: its name in bold over a photo.
 class CategoryTile extends StatelessWidget {
   const CategoryTile({super.key, required this.category, this.count, this.selected = false, this.onTap});
   final Category category;
@@ -58,28 +66,43 @@ class CategoryTile extends StatelessWidget {
             shellTab.value = tabHome;
             homeCategory.value = category.key;
           },
-      child: Column(children: [
-        // A square photo tile (a real stock photo, like the website), or the icon for a category without one.
-        AspectRatio(
-          aspectRatio: 1,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Hp.surface(context),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: selected ? Hp.accent : Hp.line(context), width: selected ? 2 : 0.8),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: categoryPhotos.contains(category.key)
-                ? Opacity(
-                    opacity: empty ? 0.75 : 1,
-                    child: Image.asset('assets/categories/${category.key}.webp', fit: BoxFit.cover, cacheWidth: 240, gaplessPlayback: true),
-                  )
-                : Center(child: Text(category.icon ?? '🛍️', style: TextStyle(fontSize: 30.4, height: 1, color: empty ? Colors.white.withValues(alpha: 0.85) : null))),
-          ),
+      // A yellow card, like the website's: the name in bold at the top, the photo filling the bottom.
+      child: Ink(
+        decoration: BoxDecoration(
+          color: categoryCardYellow,
+          borderRadius: BorderRadius.circular(18),
+          border: selected ? Border.all(color: Colors.white, width: 3) : null,
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
         ),
-        const SizedBox(height: 6),
-        Expanded(child: Text(category.label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.33, fontWeight: FontWeight.w600))),
-      ]),
+        child: Opacity(
+          opacity: empty ? 0.8 : 1,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
+              child: Text(
+                categoryCardLabel(category.label),
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: categoryCardInk),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(7, 0, 7, 7),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.expand(
+                    child: categoryPhotos.contains(category.key)
+                        ? Image.asset('assets/categories/${category.key}.webp', fit: BoxFit.cover, cacheWidth: 300, gaplessPlayback: true)
+                        : ColoredBox(color: const Color(0xFFE6A700), child: Center(child: Text(category.icon ?? '🛍️', style: const TextStyle(fontSize: 30, height: 1)))),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -98,7 +121,7 @@ class AllCategoriesScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         // A 70 px icon plate and up to two lines of label, which grow with the phone's text size.
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
+          crossAxisCount: 3,
           mainAxisSpacing: 16,
           crossAxisSpacing: 10,
           mainAxisExtent: categoryTileExtent(context),

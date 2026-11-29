@@ -65,7 +65,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: all.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: categoryTileExtent(context)),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: categoryTileExtent(context)),
             itemBuilder: (_, i) => CategoryTile(category: all[i], count: all[i].shops > 0 ? all[i].shops : _counts[all[i].label]),
           ),
       ],

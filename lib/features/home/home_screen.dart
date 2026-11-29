@@ -346,7 +346,7 @@ class _CategoryGrid extends StatefulWidget {
 }
 
 class _CategoryGridState extends State<_CategoryGrid> {
-  static const _cells = 8;
+  static const _cells = 6;
   bool _expanded = false;
 
   @override
@@ -354,16 +354,16 @@ class _CategoryGridState extends State<_CategoryGrid> {
     final all = widget.categories;
     final overflow = all.length > _cells;
     final shown = _expanded || !overflow ? all : all.take(_cells - 1).toList();
-    // Always four across, as in the design: a lone category is one small tile, not one giant one.
-    const columns = 4;
+    // Three cards across, as on the website's phone view; a lone category is one card, not one giant one.
+    const columns = 3;
     return GridView(
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
         mainAxisExtent: categoryTileExtent(context, columns: columns),
       ),
       children: [
@@ -382,23 +382,20 @@ class _ViewAllTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
-      child: Column(children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Hp.surface(context),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Hp.line(context), width: 0.8),
-            ),
-            child: Center(child: Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.grid_view_rounded, color: Hp.accent, size: 28)),
-          ),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: categoryCardYellow.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: categoryCardYellow.withValues(alpha: 0.7), width: 2),
         ),
-        const SizedBox(height: 6),
-        Text(expanded ? 'Show less' : 'More', maxLines: 1, style: const TextStyle(fontSize: 12, height: 1.33, fontWeight: FontWeight.w600)),
-      ]),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.grid_view_rounded, color: categoryCardYellow, size: 30),
+          const SizedBox(height: 8),
+          Text(expanded ? 'Show less' : 'More', maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: categoryCardYellow)),
+        ]),
+      ),
     );
   }
 }
