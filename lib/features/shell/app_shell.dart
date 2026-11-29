@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../core/nav.dart';
 import '../../core/place.dart';
@@ -27,11 +28,39 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     shellTab.addListener(_changed);
-    Place.instance.autoSelect();
+    Place.instance.autoSelect().then((_) => _explainLocation());
     // Asked a few seconds after the app opens, once per start, so it does not fight the first screen for attention.
     Future<void>.delayed(const Duration(seconds: 4), () {
       if (mounted) ReviewPrompt.maybeAsk(context);
     });
+  }
+
+  /// When the phone's location still can't be used, says so once and offers the settings screen that fixes it.
+  void _explainLocation() {
+    final block = Place.instance.block;
+    if (!mounted || block == null) return;
+    final (text, label) = switch (block) {
+      LocationBlock.serviceOff => ('Turn on location to see shops that deliver to you.', 'Turn on'),
+      LocationBlock.denied => ('Allow location to see shops that deliver to you.', 'Allow'),
+      LocationBlock.blocked => ('Location is off for Hyperpik. Allow it in Settings to see shops near you.', 'Settings'),
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(text),
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(
+        label: label,
+        onPressed: () async {
+          switch (block) {
+            case LocationBlock.serviceOff:
+              await Geolocator.openLocationSettings();
+            case LocationBlock.denied:
+              await Place.instance.useCurrent();
+            case LocationBlock.blocked:
+              await Geolocator.openAppSettings();
+          }
+        },
+      ),
+    ));
   }
 
   @override

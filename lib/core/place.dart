@@ -21,6 +21,10 @@ class RecentPlace {
       RecentPlace(lat: (j['lat'] as num).toDouble(), lng: (j['lng'] as num).toDouble(), title: '${j['title']}', subtitle: '${j['subtitle'] ?? ''}');
 }
 
+/// Why the phone's own position is not available: location switched off on the phone, permission refused (can be
+/// asked again), or refused with "don't ask again" (only the phone's settings can change it).
+enum LocationBlock { serviceOff, denied, blocked }
+
 /// Where the customer is browsing from. It decides distances and which shops can deliver to them, so it is kept
 /// between launches and starts from the city default until they share their location.
 class Place extends ChangeNotifier {
@@ -79,6 +83,13 @@ class Place extends ChangeNotifier {
   String? problem;
   final List<RecentPlace> recents = [];
 
+  /// Why the phone's position could not be used when the app opened, so the app can say how to fix it. Null when
+  /// location works (or has not been checked yet).
+  LocationBlock? block;
+
+  /// The permission prompt is shown at most once per app start, so saying "No" is respected until the next launch.
+  bool _askedThisStart = false;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -125,6 +136,7 @@ class Place extends ChangeNotifier {
         return false;
       }
       final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium));
+      block = null;
       _epoch++;
       deviceLat = pos.latitude;
       deviceLng = pos.longitude;
@@ -177,15 +189,30 @@ class Place extends ChangeNotifier {
   ///   - a saved address within [atAddressMetres]: that address;
   ///   - one within [nearAddressMetres] but further off: that address, with "You are 320 m away";
   ///   - none that close, or none saved (or not signed in): the phone's own position, named from the map.
-  /// Needs location already allowed (the first launch asks); without it, the choice made last time stands.
+  /// Asks for location if it has not been allowed yet (once per app start: someone who skipped the welcome screens,
+  /// or said no last time, is asked again on the next launch). When it still can't be used, [block] says why and the
+  /// choice made last time stands.
   Future<void> autoSelect() async {
     if (_auto) return;
     _auto = true;
     final epoch = _epoch;
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return;
-      final perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        block = LocationBlock.serviceOff;
+        notifyListeners();
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied && !_askedThisStart) {
+        _askedThisStart = true;
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        block = perm == LocationPermission.deniedForever ? LocationBlock.blocked : LocationBlock.denied;
+        notifyListeners();
+        return;
+      }
+      block = null;
       final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium)).timeout(const Duration(seconds: 15));
 
       deviceLat = pos.latitude;
