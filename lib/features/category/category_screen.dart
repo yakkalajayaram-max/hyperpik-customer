@@ -30,9 +30,11 @@ double categoryTileExtent(BuildContext context, {double inset = 32, int columns 
   return width * 1.25 + (scale - 1) * 30;
 }
 
-/// The promo-card colours: Hyperpik yellow with deep purple text (the same as the website's category cards).
-const categoryCardYellow = Color(0xFFF5B301);
-const categoryCardInk = Color(0xFF1F0B5C);
+/// The promo-card colours: a Hyperpik-purple gradient with white text (the same as the website's category cards).
+const categoryCardTop = Color(0xFF7C4DFF);
+const categoryCardBottom = Color(0xFF5B21E6);
+const categoryCardFrame = Color(0xFF4C1AD4);
+const categoryCardSelected = Color(0xFFF5B301);
 
 /// A card has room for about two short lines: a long name keeps its first part ("Supermarkets & general stores" → "Supermarkets").
 String categoryCardLabel(String label) => label.length > 20 && label.contains(' & ') ? label.split(' & ').first : label;
@@ -66,13 +68,13 @@ class CategoryTile extends StatelessWidget {
             shellTab.value = tabHome;
             homeCategory.value = category.key;
           },
-      // A yellow card, like the website's: the name in bold at the top, the photo filling the bottom.
+      // A Hyperpik-purple card, like the website's: the name in bold at the top, the photo filling the bottom.
       child: Ink(
         decoration: BoxDecoration(
-          color: categoryCardYellow,
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [categoryCardTop, categoryCardBottom]),
           borderRadius: BorderRadius.circular(18),
-          border: selected ? Border.all(color: Colors.white, width: 3) : null,
-          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+          border: selected ? Border.all(color: categoryCardSelected, width: 3) : null,
+          boxShadow: const [BoxShadow(color: Color(0x4D5B21E6), blurRadius: 8, offset: Offset(0, 3))],
         ),
         child: Opacity(
           opacity: empty ? 0.8 : 1,
@@ -84,7 +86,7 @@ class CategoryTile extends StatelessWidget {
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: categoryCardInk),
+                style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: Colors.white),
               ),
             ),
             Expanded(
@@ -95,7 +97,7 @@ class CategoryTile extends StatelessWidget {
                   child: SizedBox.expand(
                     child: categoryPhotos.contains(category.key)
                         ? Image.asset('assets/categories/${category.key}.webp', fit: BoxFit.cover, cacheWidth: 300, gaplessPlayback: true)
-                        : ColoredBox(color: const Color(0xFFE6A700), child: Center(child: Text(category.icon ?? '🛍️', style: const TextStyle(fontSize: 30, height: 1)))),
+                        : ColoredBox(color: categoryCardFrame, child: Center(child: Text(category.icon ?? '🛍️', style: const TextStyle(fontSize: 30, height: 1)))),
                   ),
                 ),
               ),

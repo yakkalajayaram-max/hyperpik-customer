@@ -386,14 +386,14 @@ class _ViewAllTile extends StatelessWidget {
       onTap: onTap,
       child: Ink(
         decoration: BoxDecoration(
-          color: categoryCardYellow.withValues(alpha: 0.1),
+          color: Hp.accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: categoryCardYellow.withValues(alpha: 0.7), width: 2),
+          border: Border.all(color: Hp.accent.withValues(alpha: 0.6), width: 2),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.grid_view_rounded, color: categoryCardYellow, size: 30),
+          Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.grid_view_rounded, color: Hp.accent, size: 30),
           const SizedBox(height: 8),
-          Text(expanded ? 'Show less' : 'More', maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: categoryCardYellow)),
+          Text(expanded ? 'Show less' : 'More', maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Hp.accent)),
         ]),
       ),
     );
