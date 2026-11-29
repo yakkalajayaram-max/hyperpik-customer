@@ -23,12 +23,20 @@ Color categoryColor(Category c) {
 
 /// The height a [CategoryTile] needs in a grid row: the icon, and up to two lines of label, which grow with the phone's
 /// text size.
-double categoryTileExtent(BuildContext context, {double inset = 32, int columns = 4}) {
+double categoryTileExtent(BuildContext context, {double inset = 32, int columns = 4, double spacing = 10}) {
   final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-  return 12 + 30 + 6 + 2 * 16 * scale + 12 + 1.6;
+  final width = (MediaQuery.sizeOf(context).width - inset - spacing * (columns - 1)) / columns;
+  return width + 6 + 2 * 16 * scale + 2;
 }
 
-/// A category as the design shows it: a large icon straight on the page with its name under it.
+/// Categories with a real photo tile in assets/categories (the same photos as the website; sources listed in the
+/// website's public/images/categories/SOURCES.txt). Any other category falls back to its icon.
+const categoryPhotos = {
+  'food', 'grocery', 'fashion', 'electronics', 'pharmacy', 'meat_store', 'supermarket', 'stationery', 'home_kitchen', 'pet_supplies',
+  'toys_baby', 'beauty_care', 'mobile_accessories', 'gifts_flowers', 'sports_fitness', 'fish_seafood', 'fruits_veg', 'dairy', 'jewellery', 'furniture',
+};
+
+/// A category as the design shows it: a square photo with its name under it.
 class CategoryTile extends StatelessWidget {
   const CategoryTile({super.key, required this.category, this.count, this.selected = false, this.onTap});
   final Category category;
@@ -50,19 +58,28 @@ class CategoryTile extends StatelessWidget {
             shellTab.value = tabHome;
             homeCategory.value = category.key;
           },
-      child: Ink(
-        decoration: BoxDecoration(
-          color: Hp.surface(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? Hp.accent : Hp.line(context), width: selected ? 2 : 0.8),
+      child: Column(children: [
+        // A square photo tile (a real stock photo, like the website), or the icon for a category without one.
+        AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Hp.surface(context),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: selected ? Hp.accent : Hp.line(context), width: selected ? 2 : 0.8),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: categoryPhotos.contains(category.key)
+                ? Opacity(
+                    opacity: empty ? 0.75 : 1,
+                    child: Image.asset('assets/categories/${category.key}.webp', fit: BoxFit.cover, cacheWidth: 240, gaplessPlayback: true),
+                  )
+                : Center(child: Text(category.icon ?? '🛍️', style: TextStyle(fontSize: 30.4, height: 1, color: empty ? Colors.white.withValues(alpha: 0.85) : null))),
+          ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-        child: Column(children: [
-          SizedBox(height: 30, child: Center(child: Text(category.icon ?? '🛍️', style: TextStyle(fontSize: 30.4, height: 1, color: empty ? Colors.white.withValues(alpha: 0.85) : null)))),
-          const SizedBox(height: 6),
-          Expanded(child: Text(category.label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.33, fontWeight: FontWeight.w600))),
-        ]),
-      ),
+        const SizedBox(height: 6),
+        Expanded(child: Text(category.label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.33, fontWeight: FontWeight.w600))),
+      ]),
     );
   }
 }

@@ -384,27 +384,21 @@ class _ViewAllTile extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: Hp.surface(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Hp.line(context), width: 0.8),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 30,
-              child: Center(child: Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.grid_view_rounded, color: Hp.accent, size: 28)),
+      child: Column(children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Hp.surface(context),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Hp.line(context), width: 0.8),
             ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(expanded ? 'Show less' : 'More', maxLines: 1, style: TextStyle(fontSize: 13, height: 1.33, fontWeight: FontWeight.w600)),
-            ),
-          ],
+            child: Center(child: Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.grid_view_rounded, color: Hp.accent, size: 28)),
+          ),
         ),
-      ),
+        const SizedBox(height: 6),
+        Text(expanded ? 'Show less' : 'More', maxLines: 1, style: const TextStyle(fontSize: 12, height: 1.33, fontWeight: FontWeight.w600)),
+      ]),
     );
   }
 }
