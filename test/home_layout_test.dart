@@ -69,7 +69,6 @@ void main() {
       await _pump(t, _data(n));
       expect(tester(t), isNull);
       expect(find.text('Search stores & products'), findsOneWidget);
-      if (n > 8) expect(find.text('More'), findsOneWidget);
       // The rails are lazy slivers: scroll down to Trending products, which must exist and lay out without overflow.
       await t.dragUntilVisible(find.text('Trending products'), find.byType(CustomScrollView), const Offset(0, -200));
       await t.pump();
