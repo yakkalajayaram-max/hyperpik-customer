@@ -38,7 +38,10 @@ class AppNavBar extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(it.$2, size: 20, color: color),
             const SizedBox(height: 2),
-            Text(it.$3, style: TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w600, color: color)),
+            // The bar has a fixed height, so the label does not grow with the phone's font size (it overflowed at large sizes).
+            Text(it.$3,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.0),
+                style: TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w600, color: color)),
           ]),
         ),
       ),
