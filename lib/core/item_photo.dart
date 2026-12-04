@@ -68,11 +68,20 @@ class ItemPhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     final src = (url ?? '').trim();
     if (src.isEmpty) return NameTile(name: name, quiet: quiet);
-    return CachedNetworkImage(
-      imageUrl: src,
-      fit: fit,
-      placeholder: (_, __) => ColoredBox(color: Hp.surface2(context)),
-      errorWidget: (_, __, ___) => NameTile(name: name, quiet: quiet),
-    );
+    // Decoded at the size it is shown rather than the photo's full size: a 3000 px upload in a 112 px tile is what made
+    // long menus stutter while scrolling.
+    return LayoutBuilder(builder: (context, box) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final w = box.maxWidth.isFinite ? (box.maxWidth * dpr).round() : null;
+      return CachedNetworkImage(
+        imageUrl: src,
+        fit: fit,
+        memCacheWidth: w,
+        fadeInDuration: const Duration(milliseconds: 220),
+        fadeOutDuration: const Duration(milliseconds: 100),
+        placeholder: (_, __) => ColoredBox(color: Hp.surface2(context)),
+        errorWidget: (_, __, ___) => NameTile(name: name, quiet: quiet),
+      );
+    });
   }
 }

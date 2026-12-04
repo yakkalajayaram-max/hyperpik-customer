@@ -12,6 +12,7 @@ import '../features/orders/order_detail_screen.dart';
 import 'cart_dock.dart';
 import 'config.dart';
 import 'nav.dart';
+import 'place.dart';
 
 /// Notifications while the app is closed: accepted, on the way, delivered, refund sent.
 ///
@@ -43,6 +44,9 @@ class Push {
     try {
       await Firebase.initializeApp();
       final fm = FirebaseMessaging.instance;
+      // Location first: Android shows one permission dialog at a time, and asking for both at once is what stopped the
+      // location dialog from appearing. Notifications are asked straight after (or after a minute at most).
+      await Place.instance.locationAsked.timeout(const Duration(seconds: 60), onTimeout: () {});
       await fm.requestPermission();
       await _initLocal();
       // The app is open: Android shows nothing by itself, so show it ourselves.

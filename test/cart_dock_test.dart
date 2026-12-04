@@ -88,7 +88,7 @@ void main() {
     await t.pumpWidget(_app(const CartScreen(), dock: false));
     await t.pump();
     // One page for the bag and the checkout; the other shop's bag is one tap away on a chip.
-    expect(find.text('Cart & checkout'), findsOneWidget);
+    expect(find.text('Your cart'), findsOneWidget);
     expect(find.text('Ratandeep Supermarket'), findsOneWidget);
     expect(find.text('Tumyum Kitchen'), findsOneWidget);
     expect(find.text('Log in to check out'), findsOneWidget);

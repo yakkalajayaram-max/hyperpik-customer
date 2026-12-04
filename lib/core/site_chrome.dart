@@ -298,18 +298,23 @@ class PageHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: gap),
+      // The title leads and the small label sits under it in grey, as the home's section titles.
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
-        const SizedBox(height: 8),
-        Text(title, style: const TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.75)),
+        Text(title, style: const TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
+        const SizedBox(height: 4),
+        Text(label, style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w500, color: Hp.faint(context))),
       ]),
     );
   }
 }
 
-/// The website's `.card`: surface, 0.8 px line, 16 radius.
-BoxDecoration cardDecoration(BuildContext context) =>
-    BoxDecoration(color: Hp.surface(context), borderRadius: BorderRadius.circular(16), border: Border.all(color: Hp.line(context).withValues(alpha: 0.8), width: 0.8));
+/// A card: surface, a hairline, 20 radius and, in light mode, a soft purple shadow, as the cards on the home screen.
+BoxDecoration cardDecoration(BuildContext context) => BoxDecoration(
+      color: Hp.surface(context),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Hp.line(context).withValues(alpha: 0.7), width: 0.8),
+      boxShadow: Hp.shadow(context),
+    );
 
 /// The website's EmptyState: an icon plate, a title, a line of help and an optional button.
 class EmptyCard extends StatelessWidget {
@@ -324,17 +329,21 @@ class EmptyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       decoration: cardDecoration(context),
       child: Column(children: [
         Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(color: Hp.tint(context), borderRadius: BorderRadius.circular(16)),
-          child: Icon(icon, size: 24, color: Hp.accent),
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Hp.accentHi, Hp.accentDeep]),
+            boxShadow: const [BoxShadow(color: Hp.glow, blurRadius: 22, offset: Offset(0, 8))],
+          ),
+          child: Icon(icon, size: 30, color: Colors.white),
         ),
-        const SizedBox(height: 16),
-        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 18),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, height: 1.35, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
         if (body != null) ...[
           const SizedBox(height: 4),
           ConstrainedBox(constraints: const BoxConstraints(maxWidth: 384), child: Text(body!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context)))),
@@ -368,7 +377,7 @@ class HpBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(text, style: TextStyle(fontSize: 13, height: 1.33, fontWeight: FontWeight.w500, color: fg)),
+      child: Text(text, style: TextStyle(fontSize: 12.5, height: 1.33, fontWeight: FontWeight.w700, color: fg)),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../../core/place.dart';
 import '../../core/site_chrome.dart';
 import '../../core/cart_dock.dart';
 import '../../core/theme.dart';
+import '../../core/design.dart';
 import '../home/home_screen.dart';
 
 /// A category's colour, from its admin-set hex, or the Hyperpik purple.
@@ -327,9 +328,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ),
             ),
             if (dishes.isNotEmpty) ...[
-              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(20, 12, 20, 8), child: Text('Dishes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 10), child: SectionHead(title: 'Dishes'))),
               SliverList.builder(itemCount: dishes.length, itemBuilder: (_, i) => DishResultTile(item: dishes[i])),
-              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 8), child: Text('Stores', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(16, 14, 16, 14), child: SectionHead(title: 'Stores'))),
             ],
             if (_error != null)
               SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(32), child: Column(children: [Text(_error!), const SizedBox(height: 12), FilledButton(onPressed: _load, child: const Text('Try again'))])))
@@ -338,7 +339,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
             else if (shops.isEmpty)
               SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(48), child: Center(child: Text('No ${c.label.toLowerCase()} shops match.', textAlign: TextAlign.center))))
             else
-              SliverList.builder(itemCount: shops.length, itemBuilder: (_, i) => ShopCard(shop: shops[i])),
+              SliverList.builder(itemCount: shops.length, itemBuilder: (_, i) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), child: ShopTile(shop: shops[i], photoHeight: 170))),
             const SliverToBoxAdapter(child: DockSpacer(base: 28)),
           ],
         ),

@@ -80,6 +80,12 @@ class Hp {
     final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: b, fontFamily: 'PlusJakartaSans');
     return base.copyWith(
       scaffoldBackgroundColor: pageBg,
+      // One calm motion for every new screen: the new page fades and slides in while the old one eases back, instead of
+      // Android's zoom, which reads as a jump on a mid-range phone.
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      }),
+      splashFactory: InkSparkle.splashFactory,
       // Medium rather than regular for body text, so plain text is not thin. Anything that sets its own weight keeps it.
       textTheme: base.textTheme.apply(bodyColor: onSurface, displayColor: onSurface, fontFamily: 'PlusJakartaSans').copyWith(
             bodyLarge: base.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
@@ -122,20 +128,20 @@ class Hp {
           foregroundColor: Colors.white,
           disabledBackgroundColor: primary.withValues(alpha: 0.4),
           disabledForegroundColor: Colors.white70,
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w600, fontSize: 14),
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 14.5),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: onSurface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          side: BorderSide(color: lineC),
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w600, fontSize: 14),
+          shape: const StadiumBorder(),
+          side: BorderSide(color: lineStrongC),
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 14.5),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

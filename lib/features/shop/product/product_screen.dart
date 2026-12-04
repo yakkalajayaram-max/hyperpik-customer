@@ -221,7 +221,7 @@ class _Apparel extends StatelessWidget {
       bottomNavigationBar: BottomBar(error: ctl.error, children: [
         Expanded(
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
             onPressed: ctl.soldOut ? null : () => s._add(),
             icon: const Icon(Icons.shopping_bag_outlined, size: 20),
             label: Text(ctl.ready || ctl.soldOut ? (ctl.soldOut ? ctl.buttonLabel('') : 'ADD TO BAG · ${rs(ctl.total)}') : ctl.buttonLabel('').toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.4)),
@@ -340,15 +340,15 @@ class _Electronics extends StatelessWidget {
       bottomNavigationBar: BottomBar(error: ctl.error, children: [
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: const Color(0xFFFFD814), foregroundColor: Colors.black, shape: const StadiumBorder()),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: Hp.tint(context), foregroundColor: Hp.isDark(context) ? Hp.accentHi : Hp.accentDeep, shape: const StadiumBorder()),
             onPressed: ctl.soldOut ? null : () => s._add(),
-            child: Text(ctl.soldOut || !ctl.ready ? ctl.buttonLabel('') : 'Add to cart', style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(ctl.soldOut || !ctl.ready ? ctl.buttonLabel('') : 'Add to cart', style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: const Color(0xFFFFA41C), foregroundColor: Colors.black, shape: const StadiumBorder()),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
             onPressed: ctl.soldOut ? null : () => s._add(buyNow: true),
             child: const Text('Buy now', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
@@ -464,7 +464,7 @@ class _Food extends StatelessWidget {
         if (!ctl.soldOut) ...[QtyStepper(ctl: ctl), const SizedBox(width: 12)],
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFFE23744), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
             onPressed: ctl.soldOut ? null : () => s._add(),
             child: Text(ctl.buttonLabel('Add item'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           ),
@@ -544,7 +544,7 @@ class _Grocery extends StatelessWidget {
         if (!ctl.soldOut) ...[QtyStepper(ctl: ctl), const SizedBox(width: 12)],
         Expanded(
           child: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
             onPressed: ctl.soldOut ? null : () => s._add(),
             child: Text(ctl.buttonLabel('Add to basket'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           ),

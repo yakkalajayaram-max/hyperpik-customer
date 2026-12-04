@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../../core/api.dart';
@@ -12,6 +13,8 @@ import '../../core/nav.dart';
 import '../../core/orders_models.dart';
 import '../../core/site_chrome.dart';
 import '../../core/theme.dart';
+import '../../core/design.dart';
+import '../../core/widgets.dart';
 import '../account/addresses_screen.dart';
 import '../account/sign_in_screen.dart';
 import '../orders/order_detail_screen.dart';
@@ -398,7 +401,7 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
   Widget _h2(String text, {String? aside}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Text.rich(TextSpan(children: [
-          TextSpan(text: text, style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w600)),
+          TextSpan(text: text, style: const TextStyle(fontSize: 16.5, height: 1.4, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
           if (aside != null) TextSpan(text: ' · $aside', style: TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500, color: Hp.faint(context))),
         ])),
       );
@@ -410,11 +413,13 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
       );
 
   Widget _choice({required bool on, required VoidCallback onTap, required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) => InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
-        child: Ink(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
           padding: padding,
-          decoration: BoxDecoration(color: on ? Hp.tint(context) : Hp.surface(context), borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? Hp.accent : Hp.line(context), width: 0.8)),
+          decoration: BoxDecoration(color: on ? Hp.tint(context) : Hp.surface(context), borderRadius: BorderRadius.circular(18), border: Border.all(color: on ? Hp.accent : Hp.line(context), width: on ? 1.4 : 0.8)),
           child: child,
         ),
       );
@@ -433,14 +438,32 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
   Widget _stepper(CartLine line) {
     Widget btn(IconData icon, VoidCallback onTap) => InkWell(
           customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(width: 32, height: 32, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Hp.lineStrong(context), width: 0.8)), child: Icon(icon, size: 12)),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: SizedBox(width: 30, height: 32, child: Icon(icon, size: 16, color: Colors.white)),
         );
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      btn(Icons.remove_rounded, () => Cart.instance.setQuantity(_shopId!, line, line.quantity - 1)),
-      SizedBox(width: 24, child: Text('${line.quantity}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w600))),
-      btn(Icons.add_rounded, () => Cart.instance.setQuantity(_shopId!, line, line.quantity + 1)),
-    ]);
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Hp.accent, Hp.accentDeep]),
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [BoxShadow(color: Hp.glow, blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        btn(line.quantity <= 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, () => Cart.instance.setQuantity(_shopId!, line, line.quantity - 1)),
+        SizedBox(
+          width: 20,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: Text('${line.quantity}', key: ValueKey(line.quantity), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+          ),
+        ),
+        btn(Icons.add_rounded, () => Cart.instance.setQuantity(_shopId!, line, line.quantity + 1)),
+      ]),
+    );
   }
 
   /// A few extras from the same shop, one tap each: things people order here, from a category the cart does not have yet,
@@ -460,46 +483,50 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
     final shown = picks.take(4).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Add to your order', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 10),
+      const SectionHead(title: 'Add to your order', subtitle: 'Popular at this shop'),
+      const SizedBox(height: 12),
       SizedBox(
-        height: 186,
+        height: 196,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
           itemCount: shown.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, k) {
             final it = shown[k];
-            return Container(
-              width: 150,
-              clipBehavior: Clip.antiAlias,
-              decoration: cardDecoration(context),
+            const w = 122.0;
+            return SizedBox(
+              width: w,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
-                  height: 84,
-                  width: double.infinity,
-                  child: ItemPhoto(url: it.imageUrl, name: it.name),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(it.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      Text('₹${it.price.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                      const Spacer(),
-                      InkWell(
-                        onTap: () => Cart.instance.add(shop, it),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(border: Border.all(color: Hp.accent), borderRadius: BorderRadius.circular(8)),
-                          child: Text('ADD', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Hp.accent)),
+                  width: w,
+                  height: w,
+                  child: Stack(children: [
+                    Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(18), child: ColoredBox(color: Hp.surface2(context), child: ItemPhoto(url: it.imageUrl, name: it.name)))),
+                    if (it.veg != null) Positioned(left: 8, top: 8, child: DietMark(veg: it.veg!)),
+                    Positioned(
+                      right: 7,
+                      bottom: 7,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        elevation: 2,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Cart.instance.add(shop, it);
+                          },
+                          child: const SizedBox(width: 32, height: 32, child: Icon(Icons.add_rounded, size: 21, color: Hp.accentDeep)),
                         ),
                       ),
-                    ]),
+                    ),
                   ]),
                 ),
+                const SizedBox(height: 8),
+                Text(rupees(it.price), style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(it.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w600)),
               ]),
             );
           },
@@ -519,7 +546,7 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
             decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: Hp.line(context), width: 0.8))),
             child: Row(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 child: SizedBox(
                   width: 64,
                   height: 64,
@@ -534,17 +561,11 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
                     if (cart.lines[i].optionNames.isNotEmpty) TextSpan(text: ' · ${cart.lines[i].optionNames.join(' · ')}', style: TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500, color: Hp.faint(context))),
                   ])),
                   const SizedBox(height: 4),
-                  Text('₹${cart.lines[i].total.toStringAsFixed(0)}', style: const TextStyle(fontSize: 14, height: 1.43)),
+                  Text(rupees(cart.lines[i].total), style: const TextStyle(fontSize: 14.5, height: 1.43, fontWeight: FontWeight.w800)),
                 ]),
               ),
               const SizedBox(width: 12),
               _stepper(cart.lines[i]),
-              const SizedBox(width: 12),
-              InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => Cart.instance.setQuantity(_shopId!, cart.lines[i], 0),
-                child: const SizedBox(width: 32, height: 32, child: Icon(Icons.delete_outline_rounded, size: 16, color: Hp.bad)),
-              ),
             ]),
           ),
       ]),
@@ -943,7 +964,7 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
       padding: const EdgeInsets.all(20),
       decoration: cardDecoration(context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('Order summary', style: TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w600))),
+        const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('Bill details', style: TextStyle(fontSize: 16.5, height: 1.4, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
         row(plain('Item total', color: muted), plain('₹${(q?.subtotal ?? cart.subtotal).toStringAsFixed(0)}')),
         if (q != null) ...[
           if (_pickup)
@@ -1005,8 +1026,8 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
           padding: const EdgeInsets.only(top: 12),
           decoration: BoxDecoration(border: Border(top: BorderSide(color: Hp.line(context), width: 0.8))),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Total', style: TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600)),
-            Text(total == null ? (_pricing ? '…' : '—') : '₹${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600)),
+            const Text('To pay', style: TextStyle(fontSize: 17, height: 1.5, fontWeight: FontWeight.w800)),
+            Text(total == null ? (_pricing ? '…' : '—') : '₹${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 17, height: 1.5, fontWeight: FontWeight.w800)),
           ]),
         ),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(fontSize: 14, height: 1.43, color: Hp.bad))),
@@ -1024,27 +1045,55 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
     final label = closed ? 'Store is closed' : _placing ? 'Placing order…' : _method == 'cod' ? 'Place order' : (total == null ? 'Pay' : 'Pay ₹${total.toStringAsFixed(2)}');
     return Material(
       color: Hp.surface(context),
-      elevation: 12,
+      elevation: 16,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.33, color: Hp.bad))),
             Row(children: [
               Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Total', style: TextStyle(fontSize: 12, height: 1.2, color: Hp.muted(context))),
                 const SizedBox(height: 2),
-                Text(total == null ? (_pricing ? '…' : '—') : '₹${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w700)),
+                Text(total == null ? (_pricing ? '…' : '—') : '₹${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
               ]),
               const SizedBox(width: 16),
               Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    onPressed: canPay ? _place : null,
-                    child: Text(label),
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: canPay ? 1 : 0.5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Hp.accent, Hp.accentDeep]),
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: canPay ? const [BoxShadow(color: Hp.glow, blurRadius: 18, offset: Offset(0, 6))] : const [],
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        customBorder: const StadiumBorder(),
+                        onTap: canPay
+                            ? () {
+                                HapticFeedback.mediumImpact();
+                                _place();
+                              }
+                            : null,
+                        child: SizedBox(
+                          height: 52,
+                          child: Center(
+                            child: _placing
+                                ? const Row(mainAxisSize: MainAxisSize.min, children: [
+                                    SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white)),
+                                    SizedBox(width: 10),
+                                    Text('Placing order…', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                                  ])
+                                : Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1098,38 +1147,20 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: SizedBox(
-              height: 28,
+              height: 34,
               child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final c in carts)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => _switchTo(c.shopId),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: c.shopId == _shopId ? Hp.tint(context) : null,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: c.shopId == _shopId ? Hp.accent : Hp.line(context), width: 0.8),
-                        ),
-                        child: Text(c.shopName, style: TextStyle(fontSize: 13, height: 1.33, fontWeight: FontWeight.w500, color: c.shopId == _shopId ? Hp.accentHi : Hp.muted(context))),
-                      ),
-                    ),
-                  ),
+                for (final c in carts) PillTab(label: c.shopName, on: c.shopId == _shopId, onTap: () => _switchTo(c.shopId)),
               ]),
             ),
           ),
-        const Text('Your bag', style: TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
-        const SizedBox(height: 8),
-        const Text('Cart & checkout', style: TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.75)),
+        const Text('Your cart', style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
         const SizedBox(height: 4),
         Padding(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Text.rich(TextSpan(style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context)), children: [
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, height: 1.45, color: Hp.faint(context)), children: [
             const TextSpan(text: 'Sold by '),
-            TextSpan(text: cart.shopName, style: TextStyle(fontWeight: FontWeight.w600, color: Hp.text(context))),
-            const TextSpan(text: ' — Hyperpik collects payment on their behalf.'),
+            TextSpan(text: cart.shopName, style: TextStyle(fontWeight: FontWeight.w700, color: Hp.muted(context))),
+            const TextSpan(text: '. Hyperpik collects payment on their behalf.'),
           ])),
         ),
         if (closed && closedText != null) _notice('$closedText. Your items are still here, so come back once the store reopens.', Hp.bad),

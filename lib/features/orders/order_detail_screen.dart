@@ -529,15 +529,25 @@ class _EtaBanner extends StatelessWidget {
     final mid = from.add(to.difference(from) ~/ 2);
     final left = mid.difference(DateTime.now()).inMinutes;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: Hp.tint(context), borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: BoxDecoration(
+        gradient: Hp.headerGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [BoxShadow(color: Hp.glow, blurRadius: 22, offset: Offset(0, 8))],
+      ),
       child: Row(children: [
-        const Icon(Icons.access_time_rounded, color: Hp.accent, size: 26),
-        const SizedBox(width: 12),
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.16)),
+          child: const Icon(Icons.delivery_dining_rounded, color: Colors.white, size: 26),
+        ),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_clock(from)} – ${_clock(to)}', style: const TextStyle(fontSize: 20, height: 1.3, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            Text(left <= 3 ? 'Any minute now' : 'About $left min', style: TextStyle(fontSize: 13, height: 1.33, color: Hp.muted(context))),
+            Text(left <= 3 ? 'Arriving any minute' : 'Arriving in about $left min', style: TextStyle(fontSize: 13, height: 1.35, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.85))),
+            const SizedBox(height: 2),
+            Text('${_clock(from)} – ${_clock(to)}', style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: Colors.white)),
           ]),
         ),
       ]),
@@ -582,7 +592,7 @@ class _TimelineState extends State<_Timeline> {
                       shape: BoxShape.circle,
                       color: steps[i].reached ? Hp.ok : null,
                       border: steps[i].reached ? null : Border.all(color: Hp.lineStrong(context), width: 0.8),
-                      boxShadow: i == shownLast ? [BoxShadow(color: Hp.ok.withValues(alpha: 0.15), spreadRadius: 4)] : null,
+                      boxShadow: i == shownLast ? [BoxShadow(color: Hp.ok.withValues(alpha: 0.22), spreadRadius: 5)] : null,
                     ),
                     child: steps[i].reached ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
                   ),
@@ -593,7 +603,7 @@ class _TimelineState extends State<_Timeline> {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
-                      Text(steps[i].label, style: TextStyle(fontSize: 14, height: 1.43, fontWeight: steps[i].reached ? FontWeight.w500 : FontWeight.w500, color: steps[i].reached ? null : Hp.faint(context))),
+                      Text(steps[i].label, style: TextStyle(fontSize: 14.5, height: 1.43, fontWeight: i == shownLast ? FontWeight.w800 : FontWeight.w600, color: steps[i].reached ? null : Hp.faint(context))),
                       if (steps[i].at != null) Text(DateFormat('d MMM, hh:mm a').format(steps[i].at!), style: TextStyle(fontSize: 12, height: 1.45, color: Hp.faint(context))),
                     ]),
                   ),
@@ -651,14 +661,14 @@ class _Panel extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Hp.line(context), width: 0.8)),
+      decoration: cardDecoration(context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 28, height: 28, decoration: BoxDecoration(color: Hp.tint(context), shape: BoxShape.circle), child: Icon(icon, size: 16, color: Hp.accent)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500))),
+          Container(width: 34, height: 34, decoration: BoxDecoration(color: Hp.tint(context), shape: BoxShape.circle), child: Icon(icon, size: 17, color: Hp.isDark(context) ? Hp.accentHi : Hp.accentDeep)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w800))),
         ]),
-        Padding(padding: const EdgeInsets.only(left: 36, top: 6), child: child),
+        Padding(padding: const EdgeInsets.only(left: 44, top: 6), child: child),
       ]),
     );
   }

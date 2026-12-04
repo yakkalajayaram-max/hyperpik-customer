@@ -14,6 +14,7 @@ import '../../core/models.dart';
 import '../../core/place.dart';
 import '../../core/site_chrome.dart';
 import '../../core/cart_dock.dart';
+import '../../core/design.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../shop/shop_screen.dart';
@@ -253,8 +254,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-                  child: Text('Stores matching "$_query"', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 14),
+                  child: SectionHead(title: 'Stores', subtitle: 'Matching "$_query"'),
                 ),
               ),
               if (shops.isEmpty)
@@ -267,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 SliverList.builder(
                   itemCount: shops.length,
-                  itemBuilder: (_, i) => ShopCard(shop: shops[i]),
+                  itemBuilder: (_, i) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), child: ShopTile(shop: shops[i], photoHeight: 170)),
                 ),
             ],
 
@@ -295,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 36, 16, 14),
-                    child: _SectionHead(title: 'All stores', subtitle: '${shops.length} ${shops.length == 1 ? 'store' : 'stores'} on Hyperpik'),
+                    child: SectionHead(title: 'All stores', subtitle: '${shops.length} ${shops.length == 1 ? 'store' : 'stores'} on Hyperpik'),
                   ),
                 ),
                 SliverList.builder(
@@ -329,7 +330,7 @@ class _CategoryRail extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: _SectionHead(title: 'Shop by category'),
+          child: SectionHead(title: 'Shop by category'),
         ),
         const SizedBox(height: 12),
         SizedBox(
@@ -414,7 +415,7 @@ class _CategoryFocus extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: _SectionHead(title: '${category.label} near you', subtitle: '${shops.length} ${shops.length == 1 ? 'store' : 'stores'}')),
+          Expanded(child: SectionHead(title: '${category.label} near you', subtitle: '${shops.length} ${shops.length == 1 ? 'store' : 'stores'}')),
           InkWell(
             borderRadius: BorderRadius.circular(999),
             onTap: onClear,
@@ -693,311 +694,29 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -0.3, height: 1.15));
 }
 
-/// How the website words a shop's delivery on its card.
-String _deliveryText(Shop s) {
-  if (s.deliveryMode == 'self') return s.baseDeliveryFee == 0 ? 'FREE delivery' : '₹${s.baseDeliveryFee.toStringAsFixed(0)} delivery';
-  return 'Delivery fee at checkout';
-}
-
-String _distanceText(double km) => km < 1 ? '${(km * 1000).round().clamp(100, 999)} m' : '${km.toStringAsFixed(1)} km';
-
-class ShopCard extends StatelessWidget {
-  const ShopCard({required this.shop});
-  final Shop shop;
-
-  static const _grey = ColorFilter.matrix(<double>[
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0, 0, 0, 1, 0,
-  ]);
-
-  @override
-  Widget build(BuildContext context) {
-    final closed = !shop.open;
-    final far = !shop.inRange;
-    final dim = closed || far;
-    final muted = Hp.muted(context);
-
-    Widget thumb = SizedBox(width: 92, height: 92, child: ItemPhoto(url: shop.coverUrl, name: shop.name, quiet: true));
-    if (dim) thumb = ColorFiltered(colorFilter: _grey, child: thumb);
-
-    final meta = <String>[shop.prepMinutes > 0 ? '${shop.prepMinutes}–${shop.prepMinutes + 10} mins' : 'Quick', if (shop.distanceKm != null) _distanceText(shop.distanceKm!)];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Hp.surface(context),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Hp.line(context)),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ShopScreen(handle: shop.handle, preview: shop),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 92,
-                    height: 92,
-                    child: Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: SizedBox(width: 92, height: 92, child: thumb),
-                        ),
-                        if (shop.offerLabel != null && !dim)
-                          Positioned(
-                            left: 0,
-                            top: 8,
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(7, 3, 8, 3),
-                              decoration: const BoxDecoration(
-                                color: Hp.accent,
-                                borderRadius: BorderRadius.only(topRight: Radius.circular(8), bottomRight: Radius.circular(8)),
-                              ),
-                              child: Text(
-                                shop.offerLabel!,
-                                style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900),
-                              ),
-                            ),
-                          ),
-                        if (dim)
-                          Positioned(
-                            left: 6,
-                            right: 6,
-                            bottom: 6,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 3),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(color: const Color(0xFF0B0716).withValues(alpha: 0.85), borderRadius: BorderRadius.circular(8)),
-                              child: Text(
-                                closed ? 'Closed' : 'Too far',
-                                style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  shop.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                                ),
-                              ),
-                            ),
-                            HeartButton(shopId: shop.id, size: 20),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.star_rounded, color: Hp.star, size: 16),
-                            const SizedBox(width: 3),
-                            Text(
-                              shop.ratingCount > 0 ? '${shop.rating.toStringAsFixed(1)} (${shop.ratingCount}${shop.ratingCount >= 10 ? '+' : ''})' : 'New',
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Row(
-                          children: [
-                            Icon(Icons.schedule_rounded, size: 14, color: muted),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                meta.join(' • '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 13, color: muted, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          shop.freeDeliveryOver != null && shop.deliveryMode != 'self' ? 'Free delivery over ${rupees(shop.freeDeliveryOver!)}' : _deliveryText(shop),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _deliveryText(shop).startsWith('FREE') || shop.freeDeliveryOver != null ? Hp.ok : muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class ShopSkeleton extends StatelessWidget {
   const ShopSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Hp.surface(context),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Hp.line(context)),
-        ),
-        child: const Row(
-          children: [
-            Skeleton(height: 70, width: 70, radius: 20),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [Skeleton(height: 18, width: 160), SizedBox(height: 8), Skeleton(height: 12, width: 100), SizedBox(height: 14), Skeleton(height: 24, width: 150, radius: 999)],
-              ),
-            ),
-          ],
-        ),
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Skeleton(height: 170, radius: 20),
+          SizedBox(height: 12),
+          Row(children: [
+            Skeleton(height: 34, width: 34, radius: 999),
+            SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Skeleton(height: 15, width: 150), SizedBox(height: 6), Skeleton(height: 11, width: 110)])),
+          ]),
+          SizedBox(height: 10),
+          Skeleton(height: 11, width: 190),
+        ],
       ),
     );
   }
-}
-
-/// "Popular near you": a row of tabs (All and each category) over a row of shop cards, best rated first.
-/// A section's heading as the website prints it: the title, and a "See all" link at the right.
-class _SectionHead extends StatelessWidget {
-  const _SectionHead({required this.title, this.subtitle, this.onSeeAll});
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onSeeAll;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, height: 1.3, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-              if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.4, color: Hp.faint(context))),
-            ],
-          ),
-        ),
-        if (onSeeAll != null)
-          InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: onSeeAll,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Text('See all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Hp.accentHi)),
-                  SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: Hp.accentHi),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Greyscale, for a shop that is closed or out of range.
-const _greyscale = ColorFilter.matrix(<double>[
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0, 0, 0, 1, 0,
-]);
-
-/// A shop's logo in the little plate that overlaps the foot of its photo.
-class _Logo extends StatelessWidget {
-  const _Logo({required this.shop, required this.size, this.circle = false});
-  final Shop shop;
-  final double size;
-  final bool circle;
-
-  @override
-  Widget build(BuildContext context) {
-    final surface = Hp.surface(context);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: surface,
-        shape: circle ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: circle ? null : BorderRadius.circular(12),
-        border: Border.all(color: surface, width: 1.6),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: shop.logoUrl == null
-          ? Center(
-              child: Text(
-                shop.name.isEmpty ? '?' : shop.name.characters.first.toUpperCase(),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Hp.accent),
-              ),
-            )
-          : CachedNetworkImage(
-              imageUrl: shop.logoUrl!,
-              fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => const Icon(Icons.storefront, color: Hp.accent),
-            ),
-    );
-  }
-}
-
-/// "Closed" / "Too far" over a shop's photo.
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.fontSize, required this.vertical, required this.horizontal, required this.alpha, required this.weight});
-  final String label;
-  final double fontSize;
-  final double vertical;
-  final double horizontal;
-  final double alpha;
-  final FontWeight weight;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
-    decoration: BoxDecoration(
-      color: const Color(0xFF1B1046).withValues(alpha: alpha),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(color: const Color(0xFFF7F5FF), fontWeight: weight, fontSize: fontSize, height: 1.33),
-    ),
-  );
 }
 
 /// Popular near you: All / category chips over a swipeable row of shop cards, best rated first.
@@ -1028,7 +747,7 @@ class _PopularStores extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _SectionHead(title: 'Popular near you', subtitle: 'Top rated shops around you', onSeeAll: () => shellTab.value = tabCategories),
+            child: SectionHead(title: 'Popular near you', subtitle: 'Top rated shops around you', onSeeAll: () => shellTab.value = tabCategories),
           ),
           if (tabs.length > 1) ...[
             const SizedBox(height: 12),
@@ -1038,8 +757,8 @@ class _PopularStores extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  _TabChip(label: 'All', on: tab.isEmpty, onTap: () => onTab('')),
-                  for (final e in tabs.entries) _TabChip(label: e.value, on: tab == e.key, onTap: () => onTab(e.key)),
+                  PillTab(label: 'All', on: tab.isEmpty, onTap: () => onTab('')),
+                  for (final e in tabs.entries) PillTab(label: e.value, on: tab == e.key, onTap: () => onTab(e.key)),
                 ],
               ),
             ),
@@ -1052,202 +771,9 @@ class _PopularStores extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: shown.length,
               separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (_, i) => SizedBox(width: 258, child: _ShopTile(shop: shown[i], photoHeight: 140)),
+              itemBuilder: (_, i) => SizedBox(width: 258, child: ShopTile(shop: shown[i], photoHeight: 140)),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TabChip extends StatelessWidget {
-  const _TabChip({required this.label, required this.on, required this.onTap});
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: on ? Hp.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? Hp.accent : Hp.lineStrong(context)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w600, fontSize: 13, color: on ? Colors.white : Hp.muted(context)),
-        ),
-      ),
-    ),
-  );
-}
-
-void _openShop(BuildContext context, Shop shop) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShopScreen(handle: shop.handle, preview: shop)));
-
-/// A shop's photo with what sits on it: rating, heart, offer, and Closed / Too far.
-class _ShopPhoto extends StatelessWidget {
-  const _ShopPhoto({required this.shop, required this.height});
-  final Shop shop;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final closed = !shop.open;
-    final dim = closed || !shop.inRange;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: Hp.surface2(context)),
-            ColorFiltered(
-              colorFilter: dim ? _greyscale : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-              child: ItemPhoto(url: shop.coverUrl, name: shop.name, quiet: true),
-            ),
-            // A soft shade at the foot so the offer reads on any photo.
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 64,
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000D0A17), Color(0x990D0A17)])),
-              ),
-            ),
-            Positioned(
-              left: 10,
-              top: 10,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-                decoration: BoxDecoration(color: const Color(0xE60D0A17), borderRadius: BorderRadius.circular(999)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.star_rounded, color: Hp.star, size: 14),
-                  const SizedBox(width: 3),
-                  Text(
-                    shop.ratingCount > 0 ? shop.rating.toStringAsFixed(1) : 'New',
-                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800, height: 1.3),
-                  ),
-                ]),
-              ),
-            ),
-            Positioned(
-              right: 8,
-              top: 8,
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(color: Color(0xB30D0A17), shape: BoxShape.circle),
-                child: Center(child: HeartButton(shopId: shop.id, size: 17)),
-              ),
-            ),
-            if (dim)
-              Positioned(
-                left: 10,
-                bottom: 10,
-                child: _StatusPill(label: closed ? 'Closed now' : 'Too far to deliver', fontSize: 12, vertical: 4, horizontal: 10, alpha: 0.9, weight: FontWeight.w700),
-              )
-            else if (shop.offerLabel != null)
-              Positioned(
-                left: 10,
-                bottom: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [Hp.accent, Hp.accentDeep]), borderRadius: BorderRadius.circular(8)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.local_offer_rounded, color: Colors.white, size: 12),
-                    const SizedBox(width: 4),
-                    Text(shop.offerLabel!, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
-                  ]),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Time, distance and delivery, in one quiet line.
-class _ShopMeta extends StatelessWidget {
-  const _ShopMeta({required this.shop});
-  final Shop shop;
-
-  @override
-  Widget build(BuildContext context) {
-    final faint = Hp.faint(context);
-    final free = shop.deliveryMode == 'self' ? shop.baseDeliveryFee == 0 : false;
-    final delivery = shop.freeDeliveryOver != null && shop.deliveryMode != 'self' ? 'Free over ${rupees(shop.freeDeliveryOver!)}' : _deliveryText(shop);
-    final style = TextStyle(fontSize: 12.5, height: 1.3, color: faint, fontWeight: FontWeight.w600);
-    return Row(
-      children: [
-        Icon(Icons.schedule_rounded, size: 14, color: faint),
-        const SizedBox(width: 4),
-        Text(shop.prepMinutes > 0 ? '${shop.prepMinutes}–${shop.prepMinutes + 10} min' : 'Quick', style: style),
-        if (shop.distanceKm != null) ...[
-          Text('  ·  ', style: style),
-          Text(_distanceText(shop.distanceKm!), style: style),
-        ],
-        Text('  ·  ', style: style),
-        Flexible(
-          child: Text(
-            delivery,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: free || shop.freeDeliveryOver != null ? Hp.ok : faint),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A shop: its photo on top, then logo, name, what it sells, and time and delivery. No box around it, so the photo leads.
-class _ShopTile extends StatelessWidget {
-  const _ShopTile({required this.shop, required this.photoHeight});
-  final Shop shop;
-  final double photoHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final tags = shop.displayTags.take(3).join(' · ');
-    final sub = tags.isNotEmpty ? tags : ((shop.subtitle ?? '').isNotEmpty ? shop.subtitle! : shop.category);
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: () => _openShop(context, shop),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _ShopPhoto(shop: shop, height: photoHeight),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _Logo(shop: shop, size: 34, circle: true),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
-                    if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.35, color: Hp.muted(context))),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          _ShopMeta(shop: shop),
         ],
       ),
     );
@@ -1260,7 +786,7 @@ class _StoreFeatureCard extends StatelessWidget {
   final Shop shop;
 
   @override
-  Widget build(BuildContext context) => _ShopTile(shop: shop, photoHeight: 170);
+  Widget build(BuildContext context) => ShopTile(shop: shop, photoHeight: 170);
 }
 
 /// "Trending products": product cards with a big photo and a + to add, in one swipeable row.
@@ -1277,7 +803,7 @@ class _TrendingProducts extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _SectionHead(title: 'Trending products', subtitle: 'What people are ordering', onSeeAll: () => shellTab.value = tabCategories),
+            child: SectionHead(title: 'Trending products', subtitle: 'What people are ordering', onSeeAll: () => shellTab.value = tabCategories),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -1374,176 +900,3 @@ class _ProductCard extends StatelessWidget {
   }
 }
 
-/// A store in the two-column "All stores" grid: photo with its category badge, heart and Closed pill, then name, rating
-/// and what it is known for.
-class StoreGridCard extends StatelessWidget {
-  const StoreGridCard({super.key, required this.shop});
-  final Shop shop;
-
-  static Color _badge(String? hex) {
-    final h = (hex ?? '').replaceFirst('#', '');
-    if (h.length == 6) {
-      final v = int.tryParse(h, radix: 16);
-      if (v != null) return Color(0xFF000000 | v);
-    }
-    return const Color(0xFFF97316);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final faint = Hp.faint(context);
-    final closed = !shop.open;
-    final far = !shop.inRange;
-    final dim = closed || far;
-    final sub = (shop.subtitle ?? '').isNotEmpty ? shop.subtitle! : shop.category;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ShopScreen(handle: shop.handle, preview: shop),
-        ),
-      ),
-      child: Ink(
-        decoration: BoxDecoration(
-          color: Hp.surface(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Hp.line(context).withValues(alpha: 0.8), width: 0.8),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        height: 128,
-                        width: double.infinity,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            ColoredBox(color: Hp.surface2(context)),
-                            ColorFiltered(
-                              colorFilter: dim ? _greyscale : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-                              child: ItemPhoto(url: shop.coverUrl, name: shop.name, quiet: true),
-                            ),
-                            if (shop.category.isNotEmpty)
-                              Positioned(
-                                left: 10,
-                                top: 10,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                  decoration: BoxDecoration(color: _badge(shop.categoryColor), borderRadius: BorderRadius.circular(999)),
-                                  child: Text(
-                                    shop.category,
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13, height: 1.33),
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              right: 10,
-                              top: 10,
-                              child: Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(color: const Color(0xFF1B1046).withValues(alpha: 0.4), shape: BoxShape.circle),
-                                child: Center(child: HeartButton(shopId: shop.id, size: 16)),
-                              ),
-                            ),
-                            if (dim)
-                              Positioned(
-                                right: 10,
-                                bottom: 60,
-                                child: _StatusPill(label: closed ? 'Closed' : 'Too far', fontSize: 13, vertical: 4, horizontal: 12, alpha: 0.75, weight: FontWeight.w500),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 28, 12, 0),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                shop.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.star_rounded, color: Hp.star, size: 12),
-                            const SizedBox(width: 4),
-                            Text(shop.ratingCount > 0 ? shop.rating.toStringAsFixed(1) : 'New', style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13, height: 1.33)),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
-                        child: Text(
-                          sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, height: 1.33, color: Hp.muted(context)),
-                        ),
-                      ),
-                      if (shop.displayTags.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                          child: Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: [
-                              for (final t in shop.displayTags.take(2))
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(color: Hp.surface2(context), borderRadius: BorderRadius.circular(999)),
-                                  child: Text(
-                                    t,
-                                    style: TextStyle(fontSize: 11, height: 1.5, fontWeight: FontWeight.w500, color: Hp.muted(context)),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                        child: Wrap(
-                          spacing: 10,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.schedule_rounded, size: 14, color: faint),
-                                const SizedBox(width: 4),
-                                Text(shop.prepMinutes > 0 ? '${shop.prepMinutes} – ${shop.prepMinutes + 10} min' : 'Quick', style: TextStyle(fontSize: 13, height: 1.33, color: faint)),
-                              ],
-                            ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 138),
-                              child: Text(
-                                shop.freeDeliveryOver != null && shop.deliveryMode != 'self' ? 'Free over ${rupees(shop.freeDeliveryOver!)}' : 'Delivery fee at checkout',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 13, height: 1.33, color: faint),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(left: 12, top: 104, child: _Logo(shop: shop, size: 44)),
-          ],
-        ),
-      ),
-    );
-  }
-}

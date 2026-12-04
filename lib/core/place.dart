@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -90,6 +91,25 @@ class Place extends ChangeNotifier {
   /// The permission prompt is shown at most once per app start, so saying "No" is respected until the next launch.
   bool _askedThisStart = false;
 
+  /// Done once the location question has been asked (or found unnecessary) this start. Android shows one permission
+  /// dialog at a time and quietly refuses a second, so the notification question (Push.start) waits for this one:
+  /// asking both together is what made the location dialog never appear.
+  final Completer<void> _locationAsked = Completer<void>();
+  Future<void> get locationAsked => _locationAsked.future;
+  void _markAsked() {
+    if (!_locationAsked.isCompleted) _locationAsked.complete();
+  }
+
+  /// Asks for location, retrying once if another permission dialog happens to be on screen.
+  static Future<LocationPermission> _request() async {
+    try {
+      return await Geolocator.requestPermission();
+    } on PermissionRequestInProgressException {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      return Geolocator.requestPermission();
+    }
+  }
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -130,7 +150,8 @@ class Place extends ChangeNotifier {
         return false;
       }
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied) perm = await _request();
+      _markAsked();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
         problem = 'Location permission was not given.';
         return false;
@@ -146,6 +167,7 @@ class Place extends ChangeNotifier {
       problem = 'Could not find your location. Try again.';
       return false;
     } finally {
+      _markAsked();
       locating = false;
       notifyListeners();
     }
@@ -205,8 +227,13 @@ class Place extends ChangeNotifier {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied && !_askedThisStart) {
         _askedThisStart = true;
-        perm = await Geolocator.requestPermission();
+        try {
+          perm = await _request();
+        } catch (_) {
+          perm = LocationPermission.denied;
+        }
       }
+      _markAsked();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
         block = perm == LocationPermission.deniedForever ? LocationBlock.blocked : LocationBlock.denied;
         notifyListeners();
@@ -253,6 +280,7 @@ class Place extends ChangeNotifier {
     } catch (_) {
       // No fix in time: whatever was chosen before stays.
     } finally {
+      _markAsked();
       _auto = false;
     }
   }

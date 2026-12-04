@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/api.dart';
 import '../../core/cart.dart';
 import '../../core/cart_dock.dart';
+import '../../core/design.dart';
 import '../../core/item_photo.dart';
 import '../../core/models.dart';
 import '../../core/place.dart';
@@ -41,7 +42,7 @@ class _Dish extends _Entry {
 
 class _ShopScreenState extends State<ShopScreen> {
   // Rows have fixed heights, so a section's place in the scroll is known exactly without building the rows before it.
-  static const _headingExtent = 60.0;
+  static const _headingExtent = 74.0;
   static const _dishExtent = 164.0;
   static const _chipBarExtent = 52.0;
 
@@ -271,20 +272,17 @@ class _ShopScreenState extends State<ShopScreen> {
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            // Not floating: this page pins its own section bar, which a header coming back would sit on top of.
-            AppHeader(onAuthChanged: _load, floating: false, onSubmitted: (q) => searchFromAnywhere(context, q)),
-            if (_error != null)
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(32), child: Column(children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), FilledButton(onPressed: _load, child: const Text('Try again'))])))
+            if (_error != null) ...[
+              SliverToBoxAdapter(child: _ShopHero(shop: shop)),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(32), child: Column(children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), FilledButton(onPressed: _load, child: const Text('Try again'))]))),
+            ]
             else ...[
+              SliverToBoxAdapter(child: _ShopHero(shop: shop)),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const _BackLink(),
-                    const SizedBox(height: 16),
                     if (shop != null) ...[
-                      _ShopInfo(shop: shop),
-                      const SizedBox(height: 14),
                       if (menu != null && menu.items.isNotEmpty) ...[_ProductSearch(controller: _searchCtl, onChanged: (v) => setState(() => _query = v)), const SizedBox(height: 14)],
                       if (shop.reservationsEnabled) ...[
                         _BookTable(shop: shop),
@@ -293,8 +291,8 @@ class _ShopScreenState extends State<ShopScreen> {
                       if (shop.loyaltyEnabled && shop.loyaltyEarnPercent > 0) ...[
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(color: Hp.accent.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(color: Hp.tint(context), borderRadius: BorderRadius.circular(16)),
                           child: Text('Earn ${shop.loyaltyEarnPercent.toStringAsFixed(shop.loyaltyEarnPercent % 1 == 0 ? 0 : 1)}% back as points on every order, and spend them here.', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                         ),
                         const SizedBox(height: 12),
@@ -384,6 +382,7 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _ChipBar old) => true;
 }
 
+/// A section chip in the pinned bar: the home's pill tabs, filled purple when it is the section on screen.
 class _Chip extends StatelessWidget {
   const _Chip({required this.label, required this.on, required this.onTap, this.leading});
   final String label;
@@ -398,17 +397,19 @@ class _Chip extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? Hp.accent : Hp.surface(context),
+            color: on ? Hp.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? Hp.accent : Hp.line(context), width: 0.8),
+            border: Border.all(color: on ? Hp.accent : Hp.lineStrong(context)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (leading != null) ...[leading!, const SizedBox(width: 6)],
-            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: on ? Colors.white : Hp.muted(context))),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: on ? Colors.white : Hp.muted(context))),
           ]),
         ),
       ),
@@ -416,111 +417,168 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// "‹ All stores", the website's way back.
-class _BackLink extends StatelessWidget {
-  const _BackLink();
+/// A round button that sits on the cover photo: back, or the heart.
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.child, this.onTap, this.tooltip});
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: InkWell(
-        onTap: () => Navigator.of(context).maybePop(),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.arrow_back_rounded, size: 16, color: Hp.muted(context)),
-          const SizedBox(width: 6),
-          Text('All stores', style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context))),
-        ]),
-      ),
+    final b = Material(
+      color: const Color(0xB30D0A17),
+      shape: const CircleBorder(),
+      child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: 40, height: 40, child: Center(child: child))),
     );
+    return tooltip == null ? b : Tooltip(message: tooltip!, child: b);
   }
 }
 
-/// The shop's card: logo, name (with Closed), what it sells, a line about it, its tags, rating, time and delivery.
-class _ShopInfo extends StatelessWidget {
-  const _ShopInfo({required this.shop});
-  final Shop shop;
+/// The top of a shop: its cover photo edge to edge (the shop's name on purple when it has none), back and heart on it,
+/// the logo overlapping its foot, then the name, what it sells, and rating, time and delivery as pills. As the home's
+/// shop cards, so opening a shop feels like the card growing into the page.
+class _ShopHero extends StatelessWidget {
+  const _ShopHero({required this.shop});
+  final Shop? shop;
 
-  String get _delivery {
-    if (shop.deliveryMode == 'self') return shop.baseDeliveryFee == 0 ? 'FREE delivery' : '₹${shop.baseDeliveryFee.toStringAsFixed(0)} delivery';
-    return 'Delivery fee at checkout';
+  String _delivery(Shop s) {
+    if (s.freeDeliveryOver != null && s.deliveryMode != 'self') return 'Free over ${rupees(s.freeDeliveryOver!)}';
+    return deliveryText(s);
   }
 
   @override
   Widget build(BuildContext context) {
-    final faint = Hp.faint(context);
-    final sub = (shop.subtitle ?? '').isNotEmpty ? shop.subtitle! : shop.category;
-    final about = (shop.description ?? '').trim();
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Hp.surface(context), borderRadius: BorderRadius.circular(16), border: Border.all(color: Hp.line(context).withValues(alpha: 0.8), width: 0.8)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: Hp.surface2(context), borderRadius: BorderRadius.circular(16)),
-            clipBehavior: Clip.antiAlias,
-            child: ItemPhoto(url: shop.logoUrl ?? shop.coverUrl, name: shop.name),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text(shop.name, style: const TextStyle(fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
-                if (!shop.open)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(color: Hp.bad.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
-                    child: const Text('Closed', style: TextStyle(fontSize: 13, height: 1.33, fontWeight: FontWeight.w500, color: Hp.bad)),
+    final top = MediaQuery.of(context).padding.top;
+    final s = shop;
+    final dim = s != null && !s.canOrder;
+    final photoH = 196.0 + top;
+    final about = (s?.description ?? '').trim();
+    final tags = s == null ? '' : s.displayTags.take(4).join(' · ');
+    final sub = s == null ? '' : (tags.isNotEmpty ? tags : ((s.subtitle ?? '').isNotEmpty ? s.subtitle! : s.category));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(
+        height: photoH + 34,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: photoH,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+              child: Stack(fit: StackFit.expand, children: [
+                ColoredBox(color: Hp.surface2(context)),
+                if (s != null)
+                  ColorFiltered(
+                    colorFilter: dim ? kGreyscale : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
+                    child: ItemPhoto(url: s.coverUrl, name: s.name, quiet: true),
+                  ),
+                // Shade at the top for the buttons and the clock, and at the foot so the logo stands out.
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0, 0.3, 0.65, 1],
+                      colors: [Color(0x990D0A17), Color(0x000D0A17), Color(0x000D0A17), Color(0x8C0D0A17)],
+                    ),
+                  ),
+                ),
+                if (s != null && dim)
+                  Positioned(
+                    right: 16,
+                    bottom: 14,
+                    child: StatusPill(label: !s.open ? 'Closed now' : 'Too far to deliver', fontSize: 12.5, vertical: 5, horizontal: 12, alpha: 0.92, weight: FontWeight.w700),
+                  )
+                else if (s?.offerLabel != null)
+                  Positioned(
+                    right: 16,
+                    bottom: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(gradient: const LinearGradient(colors: [Hp.accent, Hp.accentDeep]), borderRadius: BorderRadius.circular(8)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.local_offer_rounded, color: Colors.white, size: 13),
+                        const SizedBox(width: 5),
+                        Text(s!.offerLabel!, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
                   ),
               ]),
-              const SizedBox(height: 2),
-              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context))),
-              if (shop.displayTags.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Wrap(spacing: 4, runSpacing: 4, children: [
-                  for (final t in shop.displayTags)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: Hp.surface2(context), borderRadius: BorderRadius.circular(999)),
-                      child: Text(t, style: TextStyle(fontSize: 12, height: 1.5, fontWeight: FontWeight.w500, color: Hp.muted(context))),
-                    ),
-                ]),
-              ],
-              const SizedBox(height: 6),
-              Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.star_rounded, size: 14, color: Hp.star),
-                  const SizedBox(width: 4),
-                  Text(shop.rating > 0 ? shop.rating.toStringAsFixed(1) : 'New', style: TextStyle(fontSize: 13, height: 1.33, fontWeight: FontWeight.w500, color: Hp.text(context))),
-                  if (shop.ratingCount > 0) Text(' (${shop.ratingCount})', style: TextStyle(fontSize: 13, height: 1.33, color: faint)),
-                ]),
-                if (shop.prepMinutes > 0)
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.schedule_rounded, size: 14, color: faint),
-                    const SizedBox(width: 4),
-                    Text('${shop.prepMinutes} – ${shop.prepMinutes + 10} min', style: TextStyle(fontSize: 13, height: 1.33, color: faint)),
-                  ]),
-                Text(_delivery, style: TextStyle(fontSize: 13, height: 1.33, color: faint)),
-              ]),
-            ]),
+            ),
           ),
+          Positioned(
+            left: 12,
+            top: top + 8,
+            child: _PhotoButton(tooltip: 'Back', onTap: () => Navigator.of(context).maybePop(), child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 21)),
+          ),
+          if (s != null) Positioned(right: 12, top: top + 8, child: _PhotoButton(child: HeartButton(shopId: s.id, onDark: true, size: 20))),
+          if (s != null)
+            Positioned(
+              left: 16,
+              bottom: 0,
+              child: Container(
+                decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 14, offset: const Offset(0, 4))]),
+                child: ShopLogo(shop: s, size: 68, circle: true),
+              ),
+            ),
         ]),
-        if (about.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(height: 0.8, color: Hp.line(context)),
-          const SizedBox(height: 12),
-          Text(about, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.45, color: Hp.muted(context))),
-        ],
-        if ((shop.addressLine ?? '').isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.only(top: 2), child: Icon(Icons.location_on_outlined, size: 14, color: faint)),
-            const SizedBox(width: 6),
-            Expanded(child: Text(shop.addressLine!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.4, color: faint))),
-          ]),
-        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: s == null
+            ? const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Skeleton(height: 22, width: 200), SizedBox(height: 8), Skeleton(height: 13, width: 150)])
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.name, style: const TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.4, color: Hp.muted(context))),
+                ],
+                const SizedBox(height: 14),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _Fact(icon: Icons.star_rounded, iconColor: Hp.star, text: s.ratingCount > 0 ? s.rating.toStringAsFixed(1) : 'New', sub: s.ratingCount > 0 ? '${s.ratingCount} ratings' : null),
+                  _Fact(icon: Icons.schedule_rounded, text: s.prepMinutes > 0 ? '${s.prepMinutes}–${s.prepMinutes + 10} min' : 'Quick'),
+                  if (s.distanceKm != null) _Fact(icon: Icons.near_me_rounded, text: distanceText(s.distanceKm!)),
+                  _Fact(icon: Icons.delivery_dining_rounded, text: _delivery(s), good: s.freeDeliveryOver != null || (s.deliveryMode == 'self' && s.baseDeliveryFee == 0)),
+                ]),
+                if (about.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(about, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.5, color: Hp.muted(context))),
+                ],
+                if ((s.addressLine ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Padding(padding: const EdgeInsets.only(top: 2), child: Icon(Icons.location_on_outlined, size: 15, color: Hp.faint(context))),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(s.addressLine!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.45, color: Hp.faint(context)))),
+                  ]),
+                ],
+              ]),
+      ),
+    ]);
+  }
+}
+
+/// One fact about the shop in a soft pill: rating, time, distance, delivery.
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.text, this.sub, this.iconColor, this.good = false});
+  final IconData icon;
+  final String text;
+  final String? sub;
+  final Color? iconColor;
+  final bool good;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      decoration: BoxDecoration(color: Hp.surface(context), borderRadius: BorderRadius.circular(999), border: Border.all(color: Hp.line(context))),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 15, color: iconColor ?? (good ? Hp.ok : Hp.faint(context))),
+        const SizedBox(width: 5),
+        Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: good ? Hp.ok : Hp.text(context))),
+        if (sub != null) Text('  $sub', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Hp.faint(context))),
       ]),
     );
   }
@@ -533,24 +591,20 @@ class _SoldBy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Hp.muted(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: Hp.surface2(context), borderRadius: BorderRadius.circular(12), border: Border.all(color: Hp.line(context), width: 0.8)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(Icons.storefront_outlined, size: 14, color: Hp.faint(context))),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text.rich(
-            TextSpan(style: TextStyle(fontSize: 13, height: 1.33, color: muted), children: [
-              const TextSpan(text: 'Sold by '),
-              TextSpan(text: name, style: TextStyle(fontWeight: FontWeight.w600, color: Hp.text(context))),
-              const TextSpan(text: '. Hyperpik lists this store and collects payment on their behalf.'),
-            ]),
-          ),
+    final faint = Hp.faint(context);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.verified_outlined, size: 14, color: faint)),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text.rich(
+          TextSpan(style: TextStyle(fontSize: 12, height: 1.4, color: faint), children: [
+            const TextSpan(text: 'Sold by '),
+            TextSpan(text: name, style: TextStyle(fontWeight: FontWeight.w700, color: Hp.muted(context))),
+            const TextSpan(text: '. Hyperpik lists this store and collects payment on their behalf.'),
+          ]),
         ),
-      ]),
-    );
+      ),
+    ]);
   }
 }
 
@@ -575,6 +629,7 @@ class _MenuSkeleton extends StatelessWidget {
   }
 }
 
+/// A section of the menu: its name, and how many items, as the home's section titles.
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({required this.name, required this.count});
   final String name;
@@ -584,11 +639,7 @@ class _SectionHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, height: 1.5, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
-        const SizedBox(width: 8),
-        Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('$count', style: TextStyle(fontSize: 13, height: 1.3, color: Hp.faint(context)))),
-      ]),
+      child: SectionHead(title: name, subtitle: '$count ${count == 1 ? 'item' : 'items'}'),
     );
   }
 }
@@ -609,8 +660,9 @@ class _DishRow extends StatelessWidget {
     return InkWell(
       onTap: onOpen,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Hp.line(context).withValues(alpha: 0.7), width: 0.8))),
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.only(top: 14),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Hp.line(context).withValues(alpha: 0.6), width: 0.8))),
         child: Opacity(
           opacity: item.available ? 1 : 0.55,
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -628,9 +680,9 @@ class _DishRow extends StatelessWidget {
                       ]),
                   ]),
                   const SizedBox(height: 6),
-                  Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700)),
+                  Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
                   const SizedBox(height: 4),
-                  Text(price > 0 ? (item.needsChoice ? 'from ${rupees(price)}' : rupees(price)) : 'Price on selection', style: const TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w600)),
+                  Text(price > 0 ? (item.needsChoice ? 'from ${rupees(price)}' : rupees(price)) : 'Price on selection', style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w800)),
                   if (desc.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(desc, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.4, color: muted)),
@@ -646,7 +698,7 @@ class _DishRow extends StatelessWidget {
               height: 132,
               child: Stack(clipBehavior: Clip.none, children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
                     width: 112,
                     height: 112,
@@ -680,19 +732,19 @@ class _AddControl extends StatelessWidget {
         if (q == 0 || !enabled) {
           return InkWell(
             onTap: enabled ? onAdd : null,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(999),
             child: Container(
               height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Hp.surface(context),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: enabled && shop.canOrder ? Hp.accent : Hp.lineStrong(context), width: 1),
-                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))],
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: enabled && shop.canOrder ? Hp.accent.withValues(alpha: 0.35) : Hp.lineStrong(context), width: 1),
+                boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 10, offset: Offset(0, 3))],
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(enabled ? 'ADD' : 'N/A', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: enabled && shop.canOrder ? Hp.accent : Hp.faint(context))),
-                if (enabled && item.hasChoices) ...[const SizedBox(width: 2), Icon(Icons.add_rounded, size: 14, color: shop.canOrder ? Hp.accent : Hp.faint(context))],
+                Text(enabled ? 'ADD' : 'N/A', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: enabled && shop.canOrder ? Hp.accentDeep : const Color(0xFF9189AC))),
+                if (enabled && item.hasChoices) ...[const SizedBox(width: 2), Icon(Icons.add_rounded, size: 14, color: shop.canOrder ? Hp.accentDeep : const Color(0xFF9189AC))],
               ]),
             ),
           );
@@ -700,7 +752,11 @@ class _AddControl extends StatelessWidget {
         final lines = Cart.instance.cartFor(shop.id)?.lines.where((l) => l.itemId == item.id).toList() ?? const <CartLine>[];
         return Container(
           height: 36,
-          decoration: BoxDecoration(color: Hp.accent, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))]),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Hp.accent, Hp.accentDeep]),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: const [BoxShadow(color: Hp.glow, blurRadius: 12, offset: Offset(0, 4))],
+          ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             InkWell(
               onTap: lines.isEmpty ? null : () => Cart.instance.setQuantity(shop.id, lines.last, lines.last.quantity - 1),

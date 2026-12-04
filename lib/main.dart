@@ -11,6 +11,7 @@ import 'core/place.dart';
 import 'core/push.dart';
 import 'core/theme.dart';
 import 'core/theme_controller.dart';
+import 'features/cart/cart_screen.dart';
 import 'features/intro/intro_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shop/shop_screen.dart';
@@ -80,8 +81,12 @@ class HyperpikApp extends StatelessWidget {
           child: Center(child: ClipRect(child: SizedBox(width: 375, child: MediaQuery(data: mq.copyWith(size: Size(375, mq.size.height)), child: app)))),
         );
       },
-      // Development only: with PREVIEW_FRAME, ?shop=<handle> in the address opens that shop directly.
-      home: kPreviewFrame && (Uri.base.queryParameters['shop'] ?? '').isNotEmpty ? ShopScreen(handle: Uri.base.queryParameters['shop']!) : const _Root(),
+      // Development only: with PREVIEW_FRAME, ?shop=<handle> opens that shop directly and ?cart=1 the cart.
+      home: kPreviewFrame && (Uri.base.queryParameters['shop'] ?? '').isNotEmpty
+          ? ShopScreen(handle: Uri.base.queryParameters['shop']!)
+          : kPreviewFrame && Uri.base.queryParameters['cart'] == '1'
+              ? const CartScreen()
+              : const _Root(),
     );
   }
 }

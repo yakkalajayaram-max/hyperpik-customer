@@ -7,7 +7,7 @@ import '../../core/nav.dart';
 import '../../core/place.dart';
 import '../../core/site_chrome.dart';
 import '../../core/widgets.dart';
-import '../home/home_screen.dart';
+import '../../core/design.dart';
 
 /// The shops this customer has hearted, in the same card as the website's grid.
 class FavouritesScreen extends StatefulWidget {
@@ -68,14 +68,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
             },
           )
         else
-          GridView.builder(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: shops.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 16, crossAxisSpacing: 16, mainAxisExtent: 271),
-            itemBuilder: (_, i) => StoreGridCard(shop: shops[i]),
-          ),
+          Column(children: [for (final s in shops) Padding(padding: const EdgeInsets.only(bottom: 24), child: ShopTile(shop: s, photoHeight: 170))]),
       ],
     );
   }

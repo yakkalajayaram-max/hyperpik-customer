@@ -134,12 +134,6 @@ class _AccountScreenState extends State<AccountScreen> {
     final email = '${_profile?['email'] ?? user.email ?? ''}'.trim();
     final muted = Hp.muted(context);
 
-    Widget row(String k, String v) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(k, style: TextStyle(fontSize: 14, height: 1.43, color: muted)),
-          const SizedBox(width: 16),
-          Expanded(child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500))),
-        ]);
-
     Widget field(String label, TextEditingController c, {TextInputType? type, String? prefix}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500)),
           const SizedBox(height: 6),
@@ -154,13 +148,18 @@ class _AccountScreenState extends State<AccountScreen> {
     Widget linkRow(IconData icon, String label, VoidCallback onTap, {Widget? trailing, bool last = false}) => InkWell(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: Hp.line(context), width: 0.8))),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: Hp.line(context).withValues(alpha: 0.6), width: 0.8))),
             child: Row(children: [
-              Icon(icon, size: 16, color: Hp.accent),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500))),
-              trailing ?? Icon(Icons.chevron_right_rounded, size: 16, color: Hp.faint(context)),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: Hp.tint(context), shape: BoxShape.circle),
+                child: Icon(icon, size: 18, color: Hp.isDark(context) ? Hp.accentHi : Hp.accentDeep),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600))),
+              trailing ?? Icon(Icons.chevron_right_rounded, size: 20, color: Hp.faint(context)),
             ]),
           ),
         );
@@ -178,7 +177,13 @@ class _AccountScreenState extends State<AccountScreen> {
         Container(
           margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.all(20),
-          decoration: cardDecoration(context),
+          decoration: _editing
+              ? cardDecoration(context)
+              : BoxDecoration(
+                  gradient: Hp.headerGradient,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [BoxShadow(color: Hp.glow, blurRadius: 24, offset: Offset(0, 10))],
+                ),
           child: _editing
               ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   field('Name', _nameC),
@@ -191,14 +196,32 @@ class _AccountScreenState extends State<AccountScreen> {
                     TextButton(onPressed: () => setState(() => _editing = false), style: TextButton.styleFrom(foregroundColor: muted, textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)), child: const Text('Cancel')),
                   ]),
                 ])
-              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  row('Phone', phone.isEmpty ? '—' : '+91 ${phone.replaceAll(RegExp(r'^\+?91'), '')}'),
-                  const SizedBox(height: 12),
-                  row('Name', name.isEmpty ? 'Not set' : name),
-                  const SizedBox(height: 12),
-                  row('Email', email.isEmpty ? 'Not set' : email),
-                  const SizedBox(height: 12),
-                  InkWell(onTap: _startEdit, child: const Text('Edit profile', style: TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w500, color: Hp.accent))),
+              : Row(children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.18), border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5)),
+                    alignment: Alignment.center,
+                    child: Text(name.isEmpty ? '🙂' : name.characters.first.toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(name.isEmpty ? 'Add your name' : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, height: 1.3, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+                      const SizedBox(height: 2),
+                      Text(phone.isEmpty ? '—' : '+91 ${phone.replaceAll(RegExp(r'^\+?91'), '')}', style: TextStyle(fontSize: 13.5, height: 1.4, color: Colors.white.withValues(alpha: 0.85))),
+                      if (email.isNotEmpty) Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.4, color: Colors.white.withValues(alpha: 0.7))),
+                    ]),
+                  ),
+                  Material(
+                    color: Colors.white,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: _startEdit,
+                      child: const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: Text('Edit', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Hp.accentDeep))),
+                    ),
+                  ),
                 ]),
         ),
         linkCard([
@@ -222,7 +245,7 @@ class _AccountScreenState extends State<AccountScreen> {
           padding: const EdgeInsets.all(16),
           decoration: cardDecoration(context),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Appearance', style: TextStyle(fontSize: 14, height: 1.43, fontWeight: FontWeight.w600)),
+            const Text('Appearance', style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             ListenableBuilder(
               listenable: ThemeController.instance,

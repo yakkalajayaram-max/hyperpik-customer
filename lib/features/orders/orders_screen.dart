@@ -139,7 +139,7 @@ class _OrderCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: () async {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(orderId: order.id)));
           onBack();
@@ -149,10 +149,10 @@ class _OrderCard extends StatelessWidget {
           decoration: cardDecoration(context),
           child: Row(children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               child: SizedBox(
-                width: 56,
-                height: 56,
+                width: 60,
+                height: 60,
                 child: ColoredBox(
                   color: Hp.surface2(context),
                   child: ItemPhoto(url: order.shopImageUrl, name: order.shopName),
@@ -163,15 +163,18 @@ class _OrderCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Expanded(child: Text(order.shopName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600))),
-                  const SizedBox(width: 12),
-                  Text(DateFormat('d/M/yyyy').format(order.createdAt), style: TextStyle(fontSize: 13, height: 1.33, color: Hp.faint(context))),
+                  Expanded(child: Text(order.shopName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w800, letterSpacing: -0.2))),
+                  const SizedBox(width: 8),
+                  Text(rupees(order.total), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w800)),
                 ]),
+                const SizedBox(height: 2),
+                Text('${DateFormat('d MMM, h:mm a').format(order.createdAt.toLocal())}  ·  ${order.number}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.4, color: Hp.faint(context))),
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: Text('${order.number} · ₹${order.total.toStringAsFixed(0)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context)))),
-                  const SizedBox(width: 8),
                   HpBadge(_rowLabel(order), tone: incomplete ? BadgeTone.warn : tone),
+                  const Spacer(),
+                  Text('Details', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Hp.isDark(context) ? Hp.accentHi : Hp.accentDeep)),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: Hp.isDark(context) ? Hp.accentHi : Hp.accentDeep),
                 ]),
                 if (_kindLine(order) != null) ...[
                   const SizedBox(height: 4),
@@ -195,7 +198,7 @@ class _OrderSkeleton extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: cardDecoration(context),
           child: const Row(children: [
-            Skeleton(height: 56, width: 56, radius: 12),
+            Skeleton(height: 60, width: 60, radius: 16),
             SizedBox(width: 16),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Skeleton(height: 16, width: 150), SizedBox(height: 12), Skeleton(height: 22, width: 160, radius: 999)])),
           ]),
