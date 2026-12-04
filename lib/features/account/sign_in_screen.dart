@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api.dart';
 import '../../core/cart_dock.dart';
+import '../../core/google_mark.dart';
 import '../../core/theme.dart';
 
 /// The website's login page: Google, or a one-time code by WhatsApp / SMS (mobile) or email. Browsing never asks for it; it
@@ -34,10 +35,18 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
   String? _error;
   int _cooldown = 0;
   Timer? _timer;
+  // Set once the customer taps Google: the sign-in lands either straight away (native chooser) or later, when the browser
+  // fallback returns to the app, so both paths close the screen through the auth listener below.
+  bool _viaGoogle = false;
+  bool _closed = false;
+  StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
+    _authSub = Api.db.auth.onAuthStateChange.listen((s) {
+      if (_viaGoogle && s.event == AuthChangeEvent.signedIn) _finish();
+    });
     _code.addListener(() {
       setState(() {});
       if (_code.text.length == 6 && !_busy && _step == _Step.code) _verify();
@@ -47,6 +56,7 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
   @override
   void dispose() {
     _timer?.cancel();
+    _authSub?.cancel();
     _phone.dispose();
     _email.dispose();
     _code.dispose();
@@ -143,8 +153,16 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
         _finish();
       });
 
+  Future<void> _google() => _run(() async {
+        _viaGoogle = true;
+        await Api.signInWithGoogle();
+        if (Api.db.auth.currentSession != null) _finish();
+      });
+
   void _finish() {
-    if (widget.popOnSuccess && mounted) Navigator.of(context).pop();
+    if (!widget.popOnSuccess || !mounted || _closed) return;
+    _closed = true;
+    Navigator.of(context).pop();
   }
 
   // ---- pieces ----------------------------------------------------------------------------------------------------
@@ -180,8 +198,8 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
         height: 46,
         child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: Hp.text(context), textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500), backgroundColor: Hp.surface(context)),
-          onPressed: _busy ? null : () => _run(Api.signInWithGoogle),
-          icon: const _GoogleMark(),
+          onPressed: _busy ? null : _google,
+          icon: const GoogleMark(),
           label: const Text('Continue with Google'),
         ),
       ),
@@ -338,39 +356,4 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
       ),
     );
   }
-}
-
-/// Google's four-colour G, drawn inline so nothing has to be downloaded.
-class _GoogleMark extends StatelessWidget {
-  const _GoogleMark();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(width: 17, height: 17, child: CustomPaint(painter: _GooglePainter()));
-}
-
-class _GooglePainter extends CustomPainter {
-  const _GooglePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final c = Offset(r, r);
-    final stroke = size.width * 0.22;
-    final rect = Rect.fromCircle(center: c, radius: r - stroke / 2);
-    Paint p(Color col) => Paint()
-      ..color = col
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    // Arcs in the order of the logo: red top, yellow left, green bottom, blue right.
-    canvas.drawArc(rect, -2.5, 1.1, false, p(const Color(0xFFEA4335)));
-    canvas.drawArc(rect, 2.3, 1.2, false, p(const Color(0xFFFBBC05)));
-    canvas.drawArc(rect, 0.75, 1.55, false, p(const Color(0xFF34A853)));
-    canvas.drawArc(rect, -0.85, 1.55, false, p(const Color(0xFF4285F4)));
-    canvas.drawLine(Offset(r, r), Offset(size.width - 1, r), Paint()
-      ..color = const Color(0xFF4285F4)
-      ..strokeWidth = stroke);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
