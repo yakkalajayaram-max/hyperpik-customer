@@ -884,8 +884,16 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
   }
 
   Future<void> _addAddress() async {
+    final before = {for (final a in _addresses ?? const <Address>[]) a.id};
     final added = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => AddAddressScreen(firstAddress: (_addresses ?? const []).isEmpty)));
-    if (added == true) _loadAddresses();
+    if (added != true) return;
+    await _loadAddresses();
+    // Deliver to the address just added. Keeping the earlier selection sent orders to the old (default) address.
+    final fresh = _addresses?.where((a) => !before.contains(a.id)).firstOrNull;
+    if (fresh != null && mounted && fresh.id != _addressId) {
+      setState(() => _addressId = fresh.id);
+      _price();
+    }
   }
 
   Widget _emailSection() => Padding(
