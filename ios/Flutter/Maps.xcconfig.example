@@ -1,0 +1,3 @@
+// Copy to Maps.xcconfig (not committed) and put the key in: the same one as android/maps.properties, with
+// "Maps SDK for iOS" enabled on it and, if it is restricted to apps, the iOS bundle com.hyperpik.app added.
+MAPS_API_KEY=

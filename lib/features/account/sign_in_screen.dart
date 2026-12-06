@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -191,10 +192,15 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
 
   Widget _errorLine() => _error == null ? const SizedBox.shrink() : Text(_error!, style: const TextStyle(fontSize: 13, height: 1.33, color: Hp.bad));
 
+  bool get _googleOffered => kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
+
   Widget _identify() {
     final muted = Hp.muted(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
+      // Not on iPhone: Apple requires Sign in with Apple next to any other company's sign-in (App Review 4.8). There the
+      // customer signs in with a code by phone or email, Hyperpik's own sign-in, which the rule does not cover.
+      if (_googleOffered) ...[
+        SizedBox(
         height: 46,
         child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: Hp.text(context), textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500), backgroundColor: Hp.surface(context)),
@@ -210,6 +216,7 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
         Expanded(child: Container(height: 1, color: Hp.line(context))),
       ]),
       const SizedBox(height: 16),
+      ],
       Container(
         height: 42,
         padding: const EdgeInsets.all(4),

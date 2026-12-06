@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
@@ -49,6 +50,12 @@ class Push {
       await Place.instance.locationAsked.timeout(const Duration(seconds: 60), onTimeout: () {});
       await fm.requestPermission();
       await _initLocal();
+      // iPhone: Firebase has no token until Apple's (APNs) has arrived, which can take a moment after permission.
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        for (var i = 0; i < 10 && await fm.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
       // The app is open: Android shows nothing by itself, so show it ourselves.
       FirebaseMessaging.onMessage.listen(_showForeground);
       // The app was in the background and the customer tapped the notification.
@@ -74,7 +81,11 @@ class Push {
 
   static Future<void> _initLocal() async {
     await _local.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // Firebase has already asked for permission; asking again here would show a second dialog.
+        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+      ),
       onDidReceiveNotificationResponse: (r) => _open(r.payload),
     );
     await _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(_channel);
@@ -88,7 +99,14 @@ class Push {
       title: n.title,
       body: n.body,
       notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(_channel.id, _channel.name, channelDescription: _channel.description, importance: Importance.high, priority: Priority.high),
+        android: AndroidNotificationDetails(
+          _channel.id,
+          _channel.name,
+          channelDescription: _channel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
       ),
       payload: m.data['href'] as String?,
     );
