@@ -40,6 +40,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _popularTab = '';
   int _unread = 0;
   Timer? _debounce;
+  StreamSubscription<Object?>? _authSub;
+  String? _userId = Api.user?.id;
   final _searchController = TextEditingController();
 
   @override
@@ -53,6 +55,14 @@ class _HomeScreenState extends State<HomeScreen> {
     Place.instance.addListener(_load);
     homeSearch.addListener(_searchFromElsewhere);
     homeCategory.addListener(_categoryFromElsewhere);
+    // Signing in or out on another tab (Account) must redraw the header here: the bell and its count, or "Log in".
+    _authSub = Api.db.auth.onAuthStateChange.listen((_) {
+      final id = Api.user?.id;
+      if (id == _userId || !mounted) return;
+      _userId = id;
+      setState(() => _unread = 0);
+      if (id != null) _load();
+    });
     _load();
   }
 
@@ -87,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
       homeSearch.removeListener(_searchFromElsewhere);
       homeCategory.removeListener(_categoryFromElsewhere);
     }
+    _authSub?.cancel();
     _searchController.dispose();
     _debounce?.cancel();
     super.dispose();

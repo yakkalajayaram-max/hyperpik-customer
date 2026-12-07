@@ -345,7 +345,7 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
           const SizedBox(height: 32),
           const Text('Welcome back', style: TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -0.75)),
           const SizedBox(height: 8),
-          Text('We’ll text you a one-time code — no password to remember.', style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context))),
+          Text('We’ll send you a one-time code — no password to remember.', style: TextStyle(fontSize: 14, height: 1.43, color: Hp.muted(context))),
           const SizedBox(height: 32),
           Container(
             width: double.infinity,

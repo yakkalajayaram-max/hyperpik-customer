@@ -244,7 +244,7 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Your mobile number'),
-        content: TextField(controller: c, keyboardType: TextInputType.phone, decoration: const InputDecoration(prefixText: '+91  ', hintText: '10-digit number')),
+        content: TextField(controller: c, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: const InputDecoration(prefixText: '+91  ', hintText: '10-digit number')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
@@ -858,6 +858,7 @@ class _CartScreenState extends State<CartScreen> with HidesCartDock {
               controller: c,
               autofocus: true,
               keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
               decoration: InputDecoration(prefixText: '+91  ', hintText: '10-digit mobile number', errorText: problem),
             ),
             const SizedBox(height: 8),
