@@ -40,5 +40,15 @@ class Media {
 
   static String category(String key) => _url(_kind(key), 'category.jpg');
 
+  /// The category's own square photo, bundled in assets/categories (the same photos as the website's category row), or
+  /// null for a category without one. Categories are groups now (the website's lib/categories/groups.ts), each named
+  /// after its main shop type, so every group has a different photo here; [category] above has only four.
+  static String? tileAsset(String key) => _tiles.contains(key) ? 'assets/categories/$key.webp' : null;
+
+  static const _tiles = {
+    'food', 'grocery', 'fashion', 'electronics', 'pharmacy', 'meat_store', 'supermarket', 'stationery', 'home_kitchen', 'pet_supplies',
+    'toys_baby', 'beauty_care', 'mobile_accessories', 'gifts_flowers', 'sports_fitness', 'fish_seafood', 'fruits_veg', 'dairy', 'jewellery', 'furniture',
+  };
+
 
 }

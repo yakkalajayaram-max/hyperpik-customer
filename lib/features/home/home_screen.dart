@@ -379,12 +379,14 @@ class _CategoryBubble extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(shape: BoxShape.circle, color: Hp.surface2(context), border: Border.all(color: Hp.page(context), width: 2)),
                 clipBehavior: Clip.antiAlias,
-                child: CachedNetworkImage(
-                  imageUrl: Media.category(category.key),
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => Center(child: Text(category.icon ?? '🛍️', style: const TextStyle(fontSize: 26))),
-                  placeholder: (_, __) => const SizedBox.shrink(),
-                ),
+                child: Media.tileAsset(category.key) != null
+                    ? Image.asset(Media.tileAsset(category.key)!, fit: BoxFit.cover, cacheWidth: 200, gaplessPlayback: true)
+                    : CachedNetworkImage(
+                        imageUrl: Media.category(category.key),
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => Center(child: Text(category.icon ?? '🛍️', style: const TextStyle(fontSize: 26))),
+                        placeholder: (_, __) => const SizedBox.shrink(),
+                      ),
               ),
             ),
             const SizedBox(height: 7),
