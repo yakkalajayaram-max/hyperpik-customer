@@ -207,7 +207,16 @@ class _AccountScreenState extends State<AccountScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name.isEmpty ? 'Add your name' : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, height: 1.3, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+                      // Until the profile arrives the name is unknown, not missing: a bar the height of the line holds its place.
+                      if (_profile == null)
+                        Container(
+                          width: 140,
+                          height: 16,
+                          margin: const EdgeInsets.symmetric(vertical: 4.35),
+                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(8)),
+                        )
+                      else
+                        Text(name.isEmpty ? 'Add your name' : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, height: 1.3, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
                       const SizedBox(height: 2),
                       Text(phone.isEmpty ? '—' : '+91 ${phone.replaceAll(RegExp(r'^\+?91'), '')}', style: TextStyle(fontSize: 13.5, height: 1.4, color: Colors.white.withValues(alpha: 0.85))),
                       if (email.isNotEmpty) Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.4, color: Colors.white.withValues(alpha: 0.7))),
