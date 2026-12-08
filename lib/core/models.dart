@@ -541,6 +541,9 @@ class HomeData {
   /// Dishes they have ordered before, at today's prices.
   final List<TrendingItem> orderAgainItems;
 
+  /// The same feed with the signed-in customer's own rows taken out, for the moment between a logout and the reload.
+  HomeData withoutCustomer() => HomeData(categories: categories, promos: promos, shops: shops, popular: popular, trending: trending, dishes: dishes, catalog: catalog);
+
   factory HomeData.fromJson(Map<String, dynamic> j) => HomeData(
         categories: ((j['categories'] as List?) ?? const []).map((c) => Category.fromJson(Map<String, dynamic>.from(c as Map))).toList(),
         promos: ((j['promos'] as List?) ?? const []).map((p) => Promo.fromJson(Map<String, dynamic>.from(p as Map))).toList(),
