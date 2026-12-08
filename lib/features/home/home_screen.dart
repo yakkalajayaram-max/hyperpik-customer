@@ -60,8 +60,12 @@ class _HomeScreenState extends State<HomeScreen> {
       final id = Api.user?.id;
       if (id == _userId || !mounted) return;
       _userId = id;
-      setState(() => _unread = 0);
-      if (id != null) _load();
+      // The feed holds this customer's own rows ("Order it again"): drop it at once, so they never outlive the sign-in.
+      setState(() {
+        _unread = 0;
+        _data = null;
+      });
+      _load();
     });
     _load();
   }
