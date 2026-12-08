@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
@@ -367,6 +370,35 @@ class Api {
       redirectTo: AppConfig.authRedirect,
       authScreenLaunchMode: LaunchMode.externalApplication,
     );
+  }
+
+  /// Apple, on iPhone: the system's own sheet (Face ID), no browser. Apple returns an ID token that Supabase checks against
+  /// the app's bundle ID; the nonce ties that token to this one attempt. Returns false when the customer closes the sheet.
+  /// Apple sends the name only the first time someone signs in, so it is saved to the profile then.
+  static Future<bool> signInWithApple() async {
+    final rawNonce = List.generate(32, (_) => Random.secure().nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final AuthorizationCredentialAppleID credential;
+    try {
+      credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+        nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return false;
+      throw AuthException('Apple sign-in did not finish. Please try again.');
+    }
+    final idToken = credential.identityToken;
+    if (idToken == null) throw const AuthException('Apple did not return a sign-in token. Please try again.');
+    await db.auth.signInWithIdToken(provider: OAuthProvider.apple, idToken: idToken, nonce: rawNonce);
+    final name = [credential.givenName, credential.familyName].whereType<String>().where((p) => p.trim().isNotEmpty).join(' ');
+    if (name.isNotEmpty) {
+      try {
+        await saveProfile(name: name);
+      } catch (_) {
+        // The name is a nicety; the sign-in itself has worked.
+      }
+    }
+    return true;
   }
 
   static Future<void> signOut() => db.auth.signOut();

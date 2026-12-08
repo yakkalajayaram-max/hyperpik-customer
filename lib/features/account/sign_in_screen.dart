@@ -154,6 +154,11 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
         _finish();
       });
 
+  Future<void> _apple() => _run(() async {
+        _viaGoogle = true; // the same listener closes the screen once signed in
+        if (await Api.signInWithApple() && Api.db.auth.currentSession != null) _finish();
+      });
+
   Future<void> _google() => _run(() async {
         _viaGoogle = true;
         await Api.signInWithGoogle();
@@ -194,11 +199,32 @@ class _SignInScreenState extends State<SignInScreen> with HidesCartDock {
 
   bool get _googleOffered => kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
 
+  /// Sign in with Apple: iPhone only (App Review 4.8 asks for it there; Android customers have Google).
+  bool get _appleOffered => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
   Widget _identify() {
     final muted = Hp.muted(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // Not on iPhone: Apple requires Sign in with Apple next to any other company's sign-in (App Review 4.8). There the
-      // customer signs in with a code by phone or email, Hyperpik's own sign-in, which the rule does not cover.
+      // Google is not on iPhone yet: it needs an iOS Google client (GIDClientID) the app does not have. Sign in with Apple
+      // above is there instead, so Google can be added on iPhone later without breaking App Review 4.8.
+      if (_appleOffered) ...[
+        SizedBox(
+          height: 46,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Colors.black, foregroundColor: Colors.white, textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            onPressed: _busy ? null : _apple,
+            icon: const Icon(Icons.apple, size: 22),
+            label: const Text('Continue with Apple'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: Container(height: 1, color: Hp.line(context))),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(fontSize: 13, height: 1.33, color: Hp.faint(context)))),
+          Expanded(child: Container(height: 1, color: Hp.line(context))),
+        ]),
+        const SizedBox(height: 16),
+      ],
       if (_googleOffered) ...[
         SizedBox(
         height: 46,

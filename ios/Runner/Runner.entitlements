@@ -5,5 +5,10 @@
 	<!-- Push notifications. Xcode switches this to "production" when the app is archived for the App Store. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Sign in with Apple (also switch it on for the App ID in the Apple Developer account). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>
