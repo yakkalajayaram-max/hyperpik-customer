@@ -6,6 +6,7 @@ import 'core/cart.dart';
 import 'core/cart_dock.dart';
 import 'core/favourites.dart';
 import 'core/config.dart';
+import 'core/dark_bands.dart';
 import 'core/diagnostics.dart';
 import 'core/place.dart';
 import 'core/push.dart';
@@ -67,10 +68,38 @@ class HyperpikApp extends StatelessWidget {
           systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         );
         // Android 15 draws every app edge to edge, under the camera cutout, the status bar and the gesture bar. One safe area
-        // here keeps every screen, dialog and sheet clear of them; the bands behind the bars take the page colour.
-        final app = AnnotatedRegion<SystemUiOverlayStyle>(
-          value: bars,
-          child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor, child: SafeArea(child: Stack(children: [if (child != null) child, const CartDock()]))),
+        // here keeps every screen, dialog and sheet clear of them; the bands behind the bars take the page colour, except on
+        // the dark welcome screens, where each band takes the colour of the edge it touches.
+        final app = ValueListenableBuilder<int>(
+          valueListenable: darkBands,
+          child: SafeArea(child: Stack(children: [if (child != null) child, const CartDock()])),
+          builder: (context, count, safe) {
+            final welcome = count > 0;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: welcome
+                  ? SystemUiOverlayStyle(
+                      statusBarColor: Colors.transparent,
+                      statusBarIconBrightness: Brightness.light,
+                      statusBarBrightness: Brightness.dark,
+                      systemNavigationBarColor: welcomeColors.last,
+                      systemNavigationBarIconBrightness: Brightness.light,
+                    )
+                  : bars,
+              child: DecoratedBox(
+                decoration: welcome
+                    ? BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [welcomeColors.first, welcomeColors.first, welcomeColors.last, welcomeColors.last],
+                          stops: const [0, 0.5, 0.5, 1],
+                        ),
+                      )
+                    : BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
+                child: safe,
+              ),
+            );
+          },
         );
         if (!kPreviewFrame) return app;
         // Development only (--dart-define=PREVIEW_FRAME=true): show a phone-width column on a wide desktop browser tab, with
@@ -131,10 +160,10 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return DarkBands(child: Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A1280), Color(0xFF140B3A), Color(0xFF0B0716)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: welcomeColors)),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           ClipRRect(borderRadius: BorderRadius.circular(32), child: Image.asset('assets/brand/logo.png', width: 112, height: 112)),
           const SizedBox(height: 20),
@@ -143,6 +172,6 @@ class _Splash extends StatelessWidget {
           Text('Local Shops, Bigger Smiles ♥', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.75))),
         ]),
       ),
-    );
+    ));
   }
 }

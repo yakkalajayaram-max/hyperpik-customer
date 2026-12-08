@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/dark_bands.dart';
 import '../../core/place.dart';
 import '../../core/theme.dart';
 
@@ -57,9 +58,9 @@ class _IntroScreenState extends State<IntroScreen> {
   @override
   Widget build(BuildContext context) {
     final last = _page == _pages.length - 1;
-    return Scaffold(
+    return DarkBands(child: Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A1280), Color(0xFF140B3A), Color(0xFF0B0716)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: welcomeColors)),
         child: SafeArea(
           child: Column(children: [
             Align(
@@ -131,6 +132,6 @@ class _IntroScreenState extends State<IntroScreen> {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
