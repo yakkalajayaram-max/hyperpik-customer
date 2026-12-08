@@ -81,7 +81,7 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/dock.png'));
   });
 
-  testWidgets('the cart page shows the bag, a chip per cart and asks a guest to log in', (t) async {
+  testWidgets('the cart page shows the bag, a chip per cart and asks a guest to log in (golden)', (t) async {
     await size(t);
     Cart.instance.add(_shop('a', 'Tumyum Kitchen'), _item('1', 'Sweet Corn Soup', 89), quantity: 2);
     Cart.instance.add(_shop('b', 'Ratandeep Supermarket'), _item('2', 'Maida 1 kg', 100));
