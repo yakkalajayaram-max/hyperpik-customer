@@ -79,7 +79,7 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/dock.png'));
-  });
+  }, skip: !Platform.isWindows); // golden images are drawn on Windows; fonts differ on Linux CI and macOS
 
   testWidgets('the cart page shows the bag, a chip per cart and asks a guest to log in (golden)', (t) async {
     await size(t);
@@ -93,5 +93,5 @@ void main() {
     expect(find.text('Tumyum Kitchen'), findsOneWidget);
     expect(find.text('Log in to check out'), findsOneWidget);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/carts.png'));
-  });
+  }, skip: !Platform.isWindows); // golden images are drawn on Windows; fonts differ on Linux CI and macOS
 }

@@ -82,7 +82,7 @@ void main() {
       await _pump(t, _data(n));
       await t.pump(const Duration(milliseconds: 300));
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/home$n.png'));
-    });
+    }, skip: !Platform.isWindows); // golden images are drawn on Windows; fonts differ on Linux CI and macOS
   }
 
   testWidgets('narrow phone (320 px) does not overflow with 14 categories', (t) async {
