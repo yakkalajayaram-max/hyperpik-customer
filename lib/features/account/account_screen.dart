@@ -28,6 +28,8 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   StreamSubscription<AuthState>? _sub;
   Map<String, dynamic>? _profile;
+  // True only while the profile is being fetched: the name line shows a placeholder bar then, not "Add your name".
+  bool _profileLoading = true;
   int _unread = 0;
   String _version = '';
 
@@ -55,15 +57,18 @@ class _AccountScreenState extends State<AccountScreen> {
       if (mounted) setState(() => _profile = null);
       return;
     }
+    if (mounted) setState(() => _profileLoading = true);
     try {
       final p = await Api.profile();
+      if (mounted) setState(() => _profile = p);
+    } catch (_) {
+      // Offline or the server failed: show what is known (the empty state) rather than a placeholder that never ends.
+    } finally {
+      if (mounted) setState(() => _profileLoading = false);
+    }
+    try {
       final n = await Api.notifications();
-      if (mounted) {
-        setState(() {
-          _profile = p;
-          _unread = n.unread;
-        });
-      }
+      if (mounted) setState(() => _unread = n.unread);
     } catch (_) {}
   }
 
@@ -208,7 +213,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       // Until the profile arrives the name is unknown, not missing: a bar the height of the line holds its place.
-                      if (_profile == null)
+                      if (_profile == null && _profileLoading)
                         Container(
                           width: 140,
                           height: 16,
